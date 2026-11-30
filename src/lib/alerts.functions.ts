@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { calculateDistanceMeters } from "@/lib/location";
+import { calculateDistanceMeters, isWithinOfficeHoursIst } from "@/lib/location";
 
 const GEOFENCE_RADIUS_METERS = 500;
 const ALERT_REPEAT_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
@@ -46,6 +46,15 @@ export const reportEmployeeLocation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: z.input<typeof reportLocationInput>) => reportLocationInput.parse(input))
   .handler(async ({ data, context }) => {
+    if (!isWithinOfficeHoursIst()) {
+      return {
+        ok: true as const,
+        breached: false,
+        alertCreated: false,
+        reason: "outside_office_hours",
+      };
+    }
+
     const { supabase, userId } = context;
     const accuracy = typeof data.accuracy === "number" ? Math.round(data.accuracy) : 0;
 
@@ -153,7 +162,7 @@ export const getAdminLocationAlerts = createServerFn({ method: "GET" })
 
     // Strictly Admins only (Sub-Admins and Employees get empty list)
     const admin = await isCallerAdmin(supabase, userId);
-    if (!admin) {
+    if (!admin || !isWithinOfficeHoursIst()) {
       return { unreadCount: 0, alerts: [] as LocationAlertItem[] };
     }
 

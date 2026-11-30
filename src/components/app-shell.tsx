@@ -36,6 +36,7 @@ import {
 } from "@/lib/alerts.functions";
 import { AdminSearchBar } from "@/components/admin-search-bar";
 import { EmployeeLocationWatcher } from "@/components/employee-location-watcher";
+import { isWithinOfficeHoursIst } from "@/lib/location";
 
 export function AppShell({
   session: propSession,
@@ -166,9 +167,14 @@ export function AppShell({
   const unreadLocationCount = locationAlertsData?.unreadCount ?? 0;
   const totalNotifCount = pendingCount + unreadLocationCount;
 
-  // Trigger real-time popup + toast when a new 500m+ movement alert arrives (Admins only)
+  // Trigger real-time popup + toast when a new 500m+ movement alert arrives (Admins only, 9 AM - 5 PM IST)
   useEffect(() => {
-    if (!isAdmin || locationAlerts.length === 0) return;
+    if (!isAdmin) return;
+    if (!isWithinOfficeHoursIst()) {
+      if (popupAlert) setPopupAlert(null);
+      return;
+    }
+    if (locationAlerts.length === 0) return;
 
     const newestUnshown = locationAlerts.find((a) => !shownAlertIdsRef.current.has(a.id));
     if (newestUnshown) {

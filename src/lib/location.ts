@@ -28,6 +28,20 @@ export function calculateDistanceMeters(
   return Math.round(R * c);
 }
 
+/**
+ * Returns true if the given time falls within office hours (9:00 AM - 5:00 PM IST).
+ */
+export function isWithinOfficeHoursIst(date: Date = new Date()): boolean {
+  const istHour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      hour12: false,
+    }).format(date),
+  );
+  return istHour >= 9 && istHour < 17;
+}
+
 const geocodeCache = new Map<string, string>();
 
 async function fetchNominatim(lat: number, lng: number): Promise<string> {

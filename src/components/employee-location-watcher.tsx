@@ -3,7 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getShiftAnalyticsToday, type SessionInfo } from "@/lib/tracker.functions";
 import { reportEmployeeLocation } from "@/lib/alerts.functions";
-import { calculateDistanceMeters, reverseGeocodeLocation } from "@/lib/location";
+import {
+  calculateDistanceMeters,
+  isWithinOfficeHoursIst,
+  reverseGeocodeLocation,
+} from "@/lib/location";
 
 const GEOFENCE_RADIUS_METERS = 500;
 const MAX_ACCEPTED_ACCURACY_METERS = 150;
@@ -39,6 +43,7 @@ export function EmployeeLocationWatcher({ session }: { session?: SessionInfo }) 
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
 
     const handlePosition = async (pos: GeolocationPosition) => {
+      if (!isWithinOfficeHoursIst()) return;
       const accuracy = Math.round(pos.coords.accuracy || 0);
       if (accuracy > MAX_ACCEPTED_ACCURACY_METERS) return;
 

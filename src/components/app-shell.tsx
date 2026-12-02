@@ -20,12 +20,23 @@ import {
   X,
   CheckCircle2,
   ArrowRight,
+  MapPin,
+  AlertTriangle,
+  ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { type SessionInfo, checkMyAccountStatus, getSessionInfo } from "@/lib/tracker.functions";
 import { getPendingLeaveNotifications } from "@/lib/leave.functions";
+import {
+  acknowledgeAllLocationAlerts,
+  acknowledgeLocationAlert,
+  getAdminLocationAlerts,
+  type LocationAlertItem,
+} from "@/lib/alerts.functions";
 import { AdminSearchBar } from "@/components/admin-search-bar";
+import { EmployeeLocationWatcher } from "@/components/employee-location-watcher";
+import { isWithinOfficeHoursIst } from "@/lib/location";
 
 export function AppShell({
   session: propSession,
@@ -47,6 +58,9 @@ export function AppShell({
 
   const getSessionFn = useServerFn(getSessionInfo);
   const getPendingNotifsFn = useServerFn(getPendingLeaveNotifications);
+  const getLocationAlertsFn = useServerFn(getAdminLocationAlerts);
+  const ackAlertFn = useServerFn(acknowledgeLocationAlert);
+  const ackAllAlertsFn = useServerFn(acknowledgeAllLocationAlerts);
   const checkStatusFn = useServerFn(checkMyAccountStatus);
 
   const internalSessionQuery = useQuery({
@@ -127,9 +141,11 @@ export function AppShell({
     }
   }, [session?.isActive, statusData, statusError, forceDeactivatedSignOut]);
 
-  // Real-time Pending Leave Notifications Query (for Admins)
+  // Real-time Pending Leave & Location Movement Notifications (for Admins only)
   const isAdmin = session?.role === "admin";
   const prevCountRef = useRef<number | null>(null);
+  const shownAlertIdsRef = useRef<Set<string>>(new Set());
+  const [popupAlert, setPopupAlert] = useState<LocationAlertItem | null>(null);
 
   const { data: notifData } = useQuery({
     queryKey: ["pending-leave-notifications"],
@@ -138,8 +154,86 @@ export function AppShell({
     refetchInterval: 6000, // Poll every 6 seconds
   });
 
+  const { data: locationAlertsData } = useQuery({
+    queryKey: ["admin-location-alerts"],
+    queryFn: () => getLocationAlertsFn({}),
+    enabled: isAdmin,
+    refetchInterval: 6000,
+  });
+
   const pendingCount = notifData?.pendingCount ?? 0;
   const recentPending = notifData?.recentPending ?? [];
+  const locationAlerts = locationAlertsData?.alerts ?? [];
+  const unreadLocationCount = locationAlertsData?.unreadCount ?? 0;
+  const totalNotifCount = pendingCount + unreadLocationCount;
+
+  // Trigger real-time popup + toast when a new 500m+ movement alert arrives (Admins only, 9 AM - 5 PM IST)
+  useEffect(() => {
+    if (!isAdmin) return;
+    if (!isWithinOfficeHoursIst()) {
+      if (popupAlert) setPopupAlert(null);
+      return;
+    }
+    if (locationAlerts.length === 0) return;
+
+    const newestUnshown = locationAlerts.find((a) => !shownAlertIdsRef.current.has(a.id));
+    if (newestUnshown) {
+      for (const a of locationAlerts) {
+        shownAlertIdsRef.current.add(a.id);
+      }
+      setPopupAlert(newestUnshown);
+      const distLabel =
+        newestUnshown.distance_meters >= 1000
+          ? `${(newestUnshown.distance_meters / 1000).toFixed(2)} km`
+          : `${newestUnshown.distance_meters}m`;
+      toast.warning(
+        `📍 Movement Alert: ${newestUnshown.employee_name} moved ${distLabel} away from check-in`,
+        {
+          description: newestUnshown.current_location_name || "Outside 500m radius",
+          duration: 8000,
+        },
+      );
+    }
+  }, [isAdmin, locationAlerts]);
+
+  // Supabase Realtime subscription for immediate 500m+ alert delivery
+  useEffect(() => {
+    if (!isAdmin || typeof supabase.channel !== "function") return;
+
+    const channel = supabase
+      .channel("admin-location-alerts-realtime")
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "location_alerts",
+        },
+        () => {
+          void queryClient.invalidateQueries({ queryKey: ["admin-location-alerts"] });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [isAdmin, queryClient]);
+
+  const handleAcknowledgeAlert = useCallback(
+    async (id: string) => {
+      await ackAlertFn({ data: { id } });
+      if (popupAlert?.id === id) setPopupAlert(null);
+      await queryClient.invalidateQueries({ queryKey: ["admin-location-alerts"] });
+    },
+    [ackAlertFn, popupAlert, queryClient],
+  );
+
+  const handleAcknowledgeAllAlerts = useCallback(async () => {
+    await ackAllAlertsFn({});
+    setPopupAlert(null);
+    await queryClient.invalidateQueries({ queryKey: ["admin-location-alerts"] });
+  }, [ackAllAlertsFn, queryClient]);
 
   // Trigger real-time toast alert when new leave request arrives
   useEffect(() => {
@@ -400,13 +494,13 @@ export function AppShell({
                 <div className="relative" ref={notifRef}>
                   <button
                     onClick={() => setNotifOpen((o) => !o)}
-                    aria-label="Leave notifications"
+                    aria-label="Notifications"
                     className="relative grid size-9 place-items-center rounded-md border border-border bg-card text-muted-foreground transition-all hover:bg-secondary hover:text-foreground"
                   >
                     <Bell className="size-4" />
-                    {pendingCount > 0 && (
+                    {totalNotifCount > 0 && (
                       <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground animate-bounce">
-                        {pendingCount}
+                        {totalNotifCount}
                       </span>
                     )}
                   </button>
@@ -418,12 +512,12 @@ export function AppShell({
                         <div className="flex items-center gap-2">
                           <Bell className="size-4 text-primary" />
                           <h4 className="text-sm font-bold text-foreground">
-                            Leave Notifications
+                            Admin Notifications
                           </h4>
                         </div>
-                        {pendingCount > 0 ? (
+                        {totalNotifCount > 0 ? (
                           <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
-                            {pendingCount} Pending
+                            {totalNotifCount} Unread
                           </span>
                         ) : (
                           <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
@@ -431,6 +525,67 @@ export function AppShell({
                           </span>
                         )}
                       </div>
+
+                      {locationAlerts.length > 0 && (
+                        <div className="border-b border-border/60 py-2">
+                          <div className="flex items-center justify-between px-1 pb-1.5">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-destructive flex items-center gap-1">
+                              <AlertTriangle className="size-3" />
+                              500m+ Movement Alerts ({unreadLocationCount})
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleAcknowledgeAllAlerts()}
+                              className="text-[10px] font-semibold text-muted-foreground hover:text-foreground"
+                            >
+                              Clear all
+                            </button>
+                          </div>
+                          <div className="max-h-44 space-y-1.5 overflow-y-auto">
+                            {locationAlerts.map((alert) => {
+                              const distLabel =
+                                alert.distance_meters >= 1000
+                                  ? `${(alert.distance_meters / 1000).toFixed(2)} km`
+                                  : `${alert.distance_meters}m`;
+                              return (
+                                <div
+                                  key={alert.id}
+                                  className="rounded-lg border border-destructive/25 bg-destructive/5 p-2 text-xs"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="font-bold text-foreground truncate">
+                                      {alert.employee_name}
+                                    </span>
+                                    <span className="rounded bg-destructive/15 px-1.5 py-0.5 text-[10px] font-bold text-destructive shrink-0">
+                                      {distLabel} away
+                                    </span>
+                                  </div>
+                                  <p className="mt-0.5 text-[11px] text-muted-foreground line-clamp-1">
+                                    📍 {alert.current_location_name || "Location updated"}
+                                  </p>
+                                  <div className="mt-1.5 flex items-center justify-between text-[10px]">
+                                    <a
+                                      href={`https://www.google.com/maps?q=${alert.current_lat},${alert.current_lng}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+                                    >
+                                      Open Map <ExternalLink className="size-2.5" />
+                                    </a>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleAcknowledgeAlert(alert.id)}
+                                      className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                                    >
+                                      Acknowledge
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
 
                       <div className="max-h-72 divide-y divide-border/40 overflow-y-auto py-2">
                         {recentPending.length === 0 ? (
@@ -558,6 +713,104 @@ export function AppShell({
         </header>
         <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
       </div>
+
+      {/* Background GPS movement tracker for clocked-in employees */}
+      <EmployeeLocationWatcher session={session} />
+
+      {/* Admin-only 500m+ Movement Alert Popup */}
+      {isAdmin && popupAlert && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in">
+          <div className="w-full max-w-md rounded-xl border border-destructive/40 bg-card p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-destructive/15 text-destructive">
+                  <AlertTriangle className="size-5" />
+                </span>
+                <div>
+                  <h3 className="text-base font-bold text-foreground">
+                    Employee Moved 500m+ Away
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    Geofence movement alert ·{" "}
+                    {new Date(popupAlert.created_at).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPopupAlert(null)}
+                aria-label="Close popup"
+                className="rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-2.5 rounded-lg border border-border bg-secondary/30 p-3.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-foreground text-sm">
+                  {popupAlert.employee_name}
+                </span>
+                <span className="rounded-full bg-destructive/15 px-2.5 py-0.5 text-xs font-bold text-destructive">
+                  {popupAlert.distance_meters >= 1000
+                    ? `${(popupAlert.distance_meters / 1000).toFixed(2)} km away`
+                    : `${popupAlert.distance_meters}m away`}
+                </span>
+              </div>
+              {popupAlert.department && (
+                <p className="text-[11px] text-muted-foreground">
+                  {popupAlert.job_title ? `${popupAlert.job_title} · ` : ""}
+                  {popupAlert.department}
+                </p>
+              )}
+              <div className="space-y-1.5 pt-1 border-t border-border/60">
+                <p className="text-[11px] text-muted-foreground">
+                  <span className="font-semibold text-foreground">Check-In:</span>{" "}
+                  {popupAlert.checkin_location_name || "Recorded check-in point"}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  <span className="font-semibold text-destructive">Current:</span>{" "}
+                  {popupAlert.current_location_name ||
+                    `${popupAlert.current_lat.toFixed(4)}°, ${popupAlert.current_lng.toFixed(4)}°`}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+              <a
+                href={`https://www.google.com/maps?q=${popupAlert.current_lat},${popupAlert.current_lng}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary"
+              >
+                <MapPin className="size-3.5 text-primary" />
+                Open Map
+                <ExternalLink className="size-3" />
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setPopupAlert(null);
+                  navigate({ to: "/team" });
+                }}
+                className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary"
+              >
+                View Team
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleAcknowledgeAlert(popupAlert.id)}
+                className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+              >
+                Acknowledge
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

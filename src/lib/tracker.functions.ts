@@ -110,6 +110,9 @@ export type Shift = {
 export const getMyShifts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    const { autoCloseExpiredShiftsAndSessions } = await import("@/lib/auto-checkout.server");
+    await autoCloseExpiredShiftsAndSessions(context.supabase, context.userId);
+
     const { data, error } = await context.supabase
       .from("shifts")
       .select("*")
@@ -124,6 +127,7 @@ const clockInInput = z.object({
   latitude: z.number({ required_error: "Location is required to Clock In" }),
   longitude: z.number({ required_error: "Location is required to Clock In" }),
   locationName: z.string().optional().default(""),
+  accuracy: z.number().optional(),
 });
 
 export const clockIn = createServerFn({ method: "POST" })
@@ -131,6 +135,9 @@ export const clockIn = createServerFn({ method: "POST" })
   .validator((input: z.input<typeof clockInInput>) => clockInInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    const { autoCloseExpiredShiftsAndSessions } = await import("@/lib/auto-checkout.server");
+    await autoCloseExpiredShiftsAndSessions(supabase, userId);
+
     const { data: open } = await supabase
       .from("shifts")
       .select("id")
@@ -148,8 +155,16 @@ export const clockIn = createServerFn({ method: "POST" })
       clock_in_lng: data.longitude,
       clock_in_location_name: locName,
     };
+    if (typeof data.accuracy === "number") {
+      insertPayload.clock_in_accuracy = Math.round(data.accuracy);
+    }
 
     let { error } = await supabase.from("shifts").insert(insertPayload);
+    if (error && (error.message?.includes("clock_in_accuracy") || error.message?.includes("schema cache"))) {
+      delete insertPayload.clock_in_accuracy;
+      const retry = await supabase.from("shifts").insert(insertPayload);
+      error = retry.error;
+    }
     if (error && (error.message?.includes("clock_in_lat") || error.message?.includes("schema cache"))) {
       const fallback = await supabase.from("shifts").insert({
         user_id: userId,
@@ -167,6 +182,7 @@ const clockOutInput = z.object({
   latitude: z.number({ required_error: "Location is required to Clock Out" }),
   longitude: z.number({ required_error: "Location is required to Clock Out" }),
   locationName: z.string().optional().default(""),
+  accuracy: z.number().optional(),
   note: z.string().trim().max(500).optional(),
   endProjectSessionId: z.string().optional(),
   projectStatus: z.string().optional(),
@@ -196,12 +212,20 @@ export const clockOut = createServerFn({ method: "POST" })
       clock_out_location_name: locName,
       note: data.note ?? null,
     };
+    if (typeof data.accuracy === "number") {
+      updatePayload.clock_out_accuracy = Math.round(data.accuracy);
+    }
 
     let { error } = await supabase
       .from("shifts")
       .update(updatePayload)
       .eq("id", open.id);
 
+    if (error && (error.message?.includes("clock_out_accuracy") || error.message?.includes("schema cache"))) {
+      delete updatePayload.clock_out_accuracy;
+      const retry = await supabase.from("shifts").update(updatePayload).eq("id", open.id);
+      error = retry.error;
+    }
     if (error && (error.message?.includes("clock_out_lat") || error.message?.includes("schema cache"))) {
       const locOutText = `📍 Out: ${locName}`;
       const noteWithLoc = data.note ? `${data.note} (${locOutText})` : locOutText;
@@ -273,25 +297,27 @@ export const clockOut = createServerFn({ method: "POST" })
 
     const stoppedProjectNames: string[] = [];
     if (runningSessions.length > 0) {
-      for (const sess of runningSessions) {
-        const startMs = sess.start_time ? new Date(sess.start_time).getTime() : nowMs;
-        const elapsed = isNaN(startMs) ? 0 : Math.max(0, Math.floor((nowMs - startMs) / 1000));
-        const updatedDuration = (sess.duration_seconds || 0) + elapsed;
+      await Promise.all(
+        runningSessions.map(async (sess: any) => {
+          const startMs = sess.start_time ? new Date(sess.start_time).getTime() : nowMs;
+          const elapsed = isNaN(startMs) ? 0 : Math.max(0, Math.floor((nowMs - startMs) / 1000));
+          const updatedDuration = (sess.duration_seconds || 0) + elapsed;
 
-        await supabase
-          .from("project_sessions")
-          .update({
-            end_time: nowIso,
-            duration_seconds: updatedDuration,
-            status: "Paused",
-            updated_at: nowIso,
-          })
-          .eq("id", sess.id);
+          await supabase
+            .from("project_sessions")
+            .update({
+              end_time: nowIso,
+              duration_seconds: updatedDuration,
+              status: "Paused",
+              updated_at: nowIso,
+            })
+            .eq("id", sess.id);
 
-        if (sess.project_name) {
-          stoppedProjectNames.push(sess.project_name);
-        }
-      }
+          if (sess.project_name) {
+            stoppedProjectNames.push(sess.project_name);
+          }
+        }),
+      );
     }
 
     const message = endedProjectName
@@ -307,7 +333,12 @@ export const getShiftAnalyticsToday = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    const today = new Date().toISOString().split("T")[0];
+    const { autoCloseExpiredShiftsAndSessions, getIstDateString } = await import(
+      "@/lib/auto-checkout.server"
+    );
+    await autoCloseExpiredShiftsAndSessions(supabase, userId);
+
+    const today = getIstDateString();
 
     const [{ data: shifts }, { data: sessions }] = await Promise.all([
       supabase

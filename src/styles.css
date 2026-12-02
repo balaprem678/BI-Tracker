@@ -147,8 +147,132 @@
 }
 
 @utility glow-primary {
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 40%, transparent),
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--primary) 40%, transparent),
     0 18px 50px -20px color-mix(in oklab, var(--primary) 55%, transparent);
+}
+
+.admin-login-scene {
+  background-color: var(--background);
+}
+
+.admin-login-layout {
+  animation: admin-login-enter 700ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.admin-login-intro {
+  min-height: 340px;
+}
+
+.admin-login-pattern {
+  background:
+    radial-gradient(
+      ellipse at 100% 20%,
+      color-mix(in oklab, var(--primary) 28%, transparent),
+      transparent 50%
+    ),
+    radial-gradient(
+      circle,
+      color-mix(in oklab, var(--primary-foreground) 15%, transparent) 1px,
+      transparent 1.5px
+    );
+  background-size:
+    auto,
+    24px 24px;
+  mask-image: linear-gradient(135deg, black, transparent 75%);
+}
+
+.admin-login-orb {
+  pointer-events: none;
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  filter: blur(2px);
+}
+
+.admin-login-orb-one {
+  position: absolute;
+  top: 8%;
+  left: 8%;
+  width: 18rem;
+  height: 18rem;
+  border-radius: 9999px;
+  animation: admin-login-float 12s ease-in-out infinite;
+}
+
+.admin-login-orb-two {
+  position: absolute;
+  right: 7%;
+  bottom: 4%;
+  width: 24rem;
+  height: 24rem;
+  border-radius: 9999px;
+  animation: admin-login-float 16s ease-in-out -5s infinite reverse;
+}
+
+.admin-login-orbit {
+  animation: admin-login-orbit 28s linear infinite;
+}
+
+.admin-login-orbit-delayed {
+  animation-duration: 36s;
+  animation-direction: reverse;
+}
+
+.admin-login-copy {
+  animation: admin-login-copy-enter 850ms 100ms cubic-bezier(0.2, 0.75, 0.25, 1)
+    both;
+}
+
+.admin-login-form-panel {
+  animation: admin-login-copy-enter 850ms 180ms cubic-bezier(0.2, 0.75, 0.25, 1)
+    both;
+}
+
+@keyframes admin-login-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes admin-login-copy-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes admin-login-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(12px, -18px, 0);
+  }
+}
+
+@keyframes admin-login-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-login-layout,
+  .admin-login-copy,
+  .admin-login-form-panel,
+  .admin-login-orb,
+  .admin-login-orbit {
+    animation: none;
+  }
 }
 
 /* UI Density & Font-Size adjustments */

@@ -1,8 +1,15 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { LayoutGrid, ShieldPlus, Shield, User, UserCheck, Sparkles, ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  LayoutGrid,
+  LockKeyhole,
+  Shield,
+  ShieldCheck,
+  ShieldPlus,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   DEFAULT_ADMIN_EMAIL,
@@ -21,7 +28,10 @@ export const Route = createFileRoute("/admin-login")({
         content: "Sign in to the BI Tracker Administrator Console.",
       },
       { property: "og:title", content: "Admin Sign in — BI Tracker" },
-      { property: "og:description", content: "Administrator sign in for BI Tracker." },
+      {
+        property: "og:description",
+        content: "Administrator sign in for BI Tracker.",
+      },
     ],
   }),
   component: AdminLoginPage,
@@ -89,25 +99,30 @@ function AdminLoginPage() {
           .select("is_active")
           .eq("id", data.user.id)
           .maybeSingle(),
-        supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", data.user.id),
+        supabase.from("user_roles").select("role").eq("user_id", data.user.id),
       ]);
 
       if (profile && (profile as any).is_active === false) {
         await supabase.auth.signOut();
-        toast.error("Your account has been deactivated. Please contact your administrator.", {
-          duration: 6000,
-        });
+        toast.error(
+          "Your account has been deactivated. Please contact your administrator.",
+          {
+            duration: 6000,
+          },
+        );
         return;
       }
 
-      toast.success(`Signed in as ${data.user?.user_metadata?.full_name || loginEmail}`);
+      toast.success(
+        `Signed in as ${data.user?.user_metadata?.full_name || loginEmail}`,
+      );
 
       const hasAdminRole = (roleRow ?? []).some((r: any) => r.role === "admin");
-      const hasSubAdminRole = (roleRow ?? []).some((r: any) => r.role === "sub_admin");
-      const isDefaultAdmin = loginEmail.trim().toLowerCase() === DEFAULT_ADMIN_EMAIL.toLowerCase();
+      const hasSubAdminRole = (roleRow ?? []).some(
+        (r: any) => r.role === "sub_admin",
+      );
+      const isDefaultAdmin =
+        loginEmail.trim().toLowerCase() === DEFAULT_ADMIN_EMAIL.toLowerCase();
 
       if (hasAdminRole || isDefaultAdmin) {
         navigate({ to: "/admin", replace: true });
@@ -117,7 +132,8 @@ function AdminLoginPage() {
         navigate({ to: "/dashboard", replace: true });
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not sign in.";
+      const message =
+        error instanceof Error ? error.message : "Could not sign in.";
       toast.error(message);
     } finally {
       setBusy(false);
@@ -146,109 +162,198 @@ function AdminLoginPage() {
   }
 
   return (
-    <div className="grid-backdrop flex min-h-screen items-center justify-center px-4 py-8">
-      <div className="panel w-full max-w-md p-8">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="grid size-9 place-items-center rounded-md bg-primary text-primary-foreground">
-              <LayoutGrid className="size-4" />
-            </span>
-            <span className="font-display text-lg font-semibold">BI Tracker</span>
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-            <Shield className="size-3" />
-            Admin Portal
-          </span>
-        </div>
+    <main className="admin-login-scene grid-backdrop relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-8 sm:px-6">
+      <div className="admin-login-orb admin-login-orb-one" aria-hidden="true" />
+      <div className="admin-login-orb admin-login-orb-two" aria-hidden="true" />
 
-        {mode === "signin" ? (
-          <>
-            <h1 className="mt-6 text-2xl font-semibold">Admin Sign in</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Sign in with your Administrator account to access payroll and team management.
+      <div className="admin-login-layout relative z-10 grid w-full max-w-5xl overflow-hidden rounded-3xl border border-border bg-surface shadow-2xl md:grid-cols-[1.05fr_0.95fr]">
+        <section className="admin-login-intro relative flex flex-col justify-between overflow-hidden bg-foreground p-7 text-primary-foreground sm:p-10 md:min-h-[650px] md:p-12">
+          <div
+            className="admin-login-pattern absolute inset-0"
+            aria-hidden="true"
+          />
+          <div
+            className="admin-login-orbit absolute -right-20 top-28 size-64 rounded-full border border-primary-foreground/10"
+            aria-hidden="true"
+          />
+          <div
+            className="admin-login-orbit admin-login-orbit-delayed absolute -right-8 top-40 size-40 rounded-full border border-primary-foreground/10"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10">
+            <div className="flex items-center gap-3">
+              <span className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
+                <LayoutGrid className="size-5" />
+              </span>
+              <div>
+                <p className="font-display text-lg font-semibold tracking-tight">
+                  BI Tracker
+                </p>
+                <p className="text-xs text-primary-foreground/60">
+                  Business intelligence, simplified
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="admin-login-copy relative z-10 mt-12 max-w-md md:mt-0">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary-foreground/15 bg-primary-foreground/5 px-3 py-1.5 text-xs font-medium text-primary-foreground/80">
+              <ShieldCheck className="size-3.5 text-primary" />
+              Secure administrator access
+            </span>
+            <h1 className="mt-6 font-display text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">
+              Your business,
+              <span className="mt-1 block text-primary"> in focus.</span>
+            </h1>
+            <p className="mt-5 max-w-sm text-sm leading-6 text-primary-foreground/65 sm:text-base">
+              One secure place to oversee payroll, support your people, and keep
+              every team moving forward.
             </p>
 
-            <form onSubmit={handleSignIn} className="mt-5 space-y-4">
-              <Field
-                label="Admin Username or Email"
-                value={identifier}
-                onChange={setIdentifier}
-                autoComplete="username"
-              />
-              <Field
-                label="Password"
-                type="password"
-                value={password}
-                onChange={setPassword}
-                autoComplete="current-password"
-              />
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full rounded-md bg-primary py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
-              >
-                {busy ? "Signing in…" : "Sign in as Admin"}
-              </button>
-            </form>
+            <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-xs text-primary-foreground/70">
+              <span className="inline-flex items-center gap-2">
+                <LockKeyhole className="size-4 text-primary" />
+                Private &amp; protected
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <ShieldCheck className="size-4 text-primary" />
+                Admin-only workspace
+              </span>
+            </div>
+          </div>
 
-            <div className="mt-4 rounded-md border border-dashed border-border bg-secondary/30 p-3 text-xs text-muted-foreground">
-              <p className="font-medium text-foreground">Default Admin credentials</p>
-              <p className="mt-1">
-                Username: <code className="text-primary font-mono">{DEFAULT_ADMIN_USERNAME}</code> / Password: <code className="text-primary font-mono">{DEFAULT_ADMIN_PASSWORD}</code>
-              </p>
+          <p className="relative z-10 mt-10 text-xs text-primary-foreground/40 md:mt-0">
+            BI Tracker <span aria-hidden="true">·</span> A clearer view of work
+          </p>
+        </section>
+
+        <section className="admin-login-form-panel flex items-center justify-center p-6 sm:p-10 md:p-12">
+          <div className="w-full max-w-sm">
+            <div className="mb-7 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+                  Welcome back
+                </p>
+                <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight">
+                  {mode === "signin" ? "Admin sign in" : "Create account"}
+                </h2>
+              </div>
+              <span className="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary">
+                {mode === "signin" ? (
+                  <Shield className="size-5" />
+                ) : (
+                  <ShieldPlus className="size-5" />
+                )}
+              </span>
             </div>
 
-
-
-            <button
-              onClick={() => setMode("bootstrap")}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-md border border-border py-2 text-sm text-primary transition-colors hover:bg-secondary"
-            >
-              <ShieldPlus className="size-4" />
-              Create another administrator
-            </button>
-          </>
-        ) : (
-          <>
-            <h1 className="mt-6 text-2xl font-semibold">New administrator</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Add an additional administrator account to your local database.
+            <p className="mb-7 text-sm leading-6 text-muted-foreground">
+              {mode === "signin"
+                ? "Sign in with your Administrator account to access payroll and team management."
+                : "Add an additional administrator account to your local database."}
             </p>
-            <form onSubmit={handleBootstrap} className="mt-6 space-y-4">
-              <Field label="Full name" value={fullName} onChange={setFullName} />
-              <Field
-                label="Work email"
-                type="email"
-                value={email}
-                onChange={setEmail}
-                autoComplete="email"
-              />
-              <Field
-                label="Password (min 8 characters)"
-                type="password"
-                value={password}
-                onChange={setPassword}
-                autoComplete="new-password"
-              />
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full rounded-md bg-primary py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
-              >
-                {busy ? "Creating…" : "Create administrator"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode("signin")}
-                className="w-full text-sm text-muted-foreground hover:text-foreground"
-              >
-                Back to sign in
-              </button>
-            </form>
-          </>
-        )}
+
+            {mode === "signin" ? (
+              <>
+                <form onSubmit={handleSignIn} className="space-y-5">
+                  <Field
+                    label="Admin username or email"
+                    value={identifier}
+                    onChange={setIdentifier}
+                    autoComplete="username"
+                  />
+                  <Field
+                    label="Password"
+                    type="password"
+                    value={password}
+                    onChange={setPassword}
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="group flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-xl hover:shadow-primary/20 disabled:translate-y-0 disabled:opacity-60"
+                  >
+                    {busy ? "Signing in…" : "Sign in to your account"}
+                    {!busy && (
+                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                    )}
+                  </button>
+                </form>
+
+                <div className="mt-6 rounded-xl border border-border bg-secondary/40 p-4 text-xs leading-5 text-muted-foreground">
+                  <p className="font-semibold text-foreground">
+                    Default Admin credentials
+                  </p>
+                  <p className="mt-1.5">
+                    Username:{" "}
+                    <code className="font-mono text-primary">
+                      {DEFAULT_ADMIN_USERNAME}
+                    </code>
+                    <br />
+                    Password:{" "}
+                    <code className="font-mono text-primary">
+                      {DEFAULT_ADMIN_PASSWORD}
+                    </code>
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setMode("bootstrap")}
+                  className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-border py-3 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-secondary"
+                >
+                  <ShieldPlus className="size-4 text-primary" />
+                  Create another administrator
+                </button>
+              </>
+            ) : (
+              <form onSubmit={handleBootstrap} className="space-y-5">
+                <Field
+                  label="Full name"
+                  value={fullName}
+                  onChange={setFullName}
+                />
+                <Field
+                  label="Work email"
+                  type="email"
+                  value={email}
+                  onChange={setEmail}
+                  autoComplete="email"
+                />
+                <Field
+                  label="Password (min 8 characters)"
+                  type="password"
+                  value={password}
+                  onChange={setPassword}
+                  autoComplete="new-password"
+                />
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:-translate-y-0.5 hover:bg-primary/90 disabled:translate-y-0 disabled:opacity-60"
+                >
+                  {busy ? "Creating…" : "Create administrator"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode("signin")}
+                  className="w-full py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Back to sign in
+                </button>
+              </form>
+            )}
+
+            <div className="mt-7 flex items-center justify-center gap-2 text-xs text-muted-foreground/80">
+              <LockKeyhole className="size-3.5" />
+              Your sign-in is protected and encrypted
+            </div>
+          </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -267,7 +372,9 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-xs uppercase tracking-[0.14em] text-muted-foreground">{label}</span>
+      <span className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
+        {label}
+      </span>
       <input
         required
         type={type}

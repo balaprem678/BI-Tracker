@@ -35,15 +35,15 @@ import { LEAVE_TYPES } from "@/lib/constants";
 export const Route = createFileRoute("/_authenticated/leave")({
   head: () => ({
     meta: [
-      { title: "Leave Requests — BI Tracker" },
+      { title: "Leave Requests — BMS (Bharathi Management System)" },
       {
         name: "description",
         content: "Request time off, track approval status and review your leave history.",
       },
-      { property: "og:title", content: "Leave Requests — BI Tracker" },
+      { property: "og:title", content: "Leave Requests — BMS" },
       {
         property: "og:description",
-        content: "Submit and follow up on your BI Tracker leave requests.",
+        content: "Submit and follow up on your BMS (Bharathi Management System) leave requests.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

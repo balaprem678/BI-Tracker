@@ -15,13 +15,13 @@ import {
 export const Route = createFileRoute("/admin-login")({
   head: () => ({
     meta: [
-      { title: "Admin Sign in — BI Tracker" },
+      { title: "Admin Sign in — BMS (Bharathi Management System)" },
       {
         name: "description",
-        content: "Sign in to the BI Tracker Administrator Console.",
+        content: "Sign in to the BMS (Bharathi Management System) Administrator Console.",
       },
-      { property: "og:title", content: "Admin Sign in — BI Tracker" },
-      { property: "og:description", content: "Administrator sign in for BI Tracker." },
+      { property: "og:title", content: "Admin Sign in — BMS" },
+      { property: "og:description", content: "Administrator sign in for BMS (Bharathi Management System)." },
     ],
   }),
   component: AdminLoginPage,
@@ -153,7 +153,10 @@ function AdminLoginPage() {
             <span className="grid size-9 place-items-center rounded-md bg-primary text-primary-foreground">
               <LayoutGrid className="size-4" />
             </span>
-            <span className="font-display text-lg font-semibold">BI Tracker</span>
+            <div>
+              <span className="block font-display text-lg font-semibold leading-tight">BMS</span>
+              <span className="block text-[10px] text-muted-foreground">Bharathi Management System</span>
+            </div>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
             <Shield className="size-3" />

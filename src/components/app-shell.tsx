@@ -342,9 +342,14 @@ export function AppShell({
           <LayoutGrid className="size-4" />
         </span>
         {!collapsed && (
-          <span className="truncate font-display text-base font-semibold tracking-tight">
-            BI Tracker
-          </span>
+          <div className="min-w-0">
+            <span className="block truncate font-display text-base font-semibold tracking-tight leading-tight">
+              BMS
+            </span>
+            <span className="block truncate text-[10px] text-muted-foreground leading-tight">
+              Bharathi Management System
+            </span>
+          </div>
         )}
         <button
           onClick={() => setCollapsed((c) => !c)}

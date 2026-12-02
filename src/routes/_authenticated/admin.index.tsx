@@ -28,12 +28,12 @@ import { formatHours } from "@/lib/time-utils";
 export const Route = createFileRoute("/_authenticated/admin/")({
   head: () => ({
     meta: [
-      { title: "Admin Console — BI Tracker" },
+      { title: "Admin Console — BMS (Bharathi Management System)" },
       {
         name: "description",
         content: "Issue employee accounts, manage permissions, and configure workforce access.",
       },
-      { property: "og:title", content: "Admin Console — BI Tracker" },
+      { property: "og:title", content: "Admin Console — BMS" },
     ],
   }),
   component: AdminPanel,

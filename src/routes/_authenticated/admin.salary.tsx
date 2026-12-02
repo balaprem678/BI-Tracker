@@ -46,12 +46,12 @@ import { PayslipViewModal } from "@/components/payslip-view";
 export const Route = createFileRoute("/_authenticated/admin/salary")({
   head: () => ({
     meta: [
-      { title: "Salary & Payroll Management — BI Tracker" },
+      { title: "Salary & Payroll Management — BMS (Bharathi Management System)" },
       {
         name: "description",
         content: "Manage employee compensation, calculate LOP deductions, and generate immutable monthly payslips.",
       },
-      { property: "og:title", content: "Salary & Payroll Management — BI Tracker" },
+      { property: "og:title", content: "Salary & Payroll Management — BMS" },
     ],
   }),
   component: AdminSalaryPage,

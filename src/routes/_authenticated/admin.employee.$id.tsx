@@ -46,7 +46,7 @@ import { LEAVE_TYPES } from "@/lib/constants";
 
 export const Route = createFileRoute("/_authenticated/admin/employee/$id")({
   head: () => ({
-    meta: [{ title: "Employee Profile — BI Tracker" }],
+    meta: [{ title: "Employee Profile — BMS (Bharathi Management System)" }],
   }),
   component: AdminEmployeeProfile,
 });

@@ -80,13 +80,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "BI Tracker — Employee Time & Hourly Reporting" },
+      { title: "BMS (Bharathi Management System) — Employee Time & Hourly Reporting" },
       {
         name: "description",
         content:
-          "BI Tracker tracks employee clock-ins, hour-by-hour activity logs and payroll-ready reports from one admin console.",
+          "BMS (Bharathi Management System) tracks employee clock-ins, hour-by-hour activity logs and payroll-ready reports from one admin console.",
       },
-      { property: "og:title", content: "BI Tracker — Employee Time & Hourly Reporting" },
+      { property: "og:title", content: "BMS (Bharathi Management System) — Employee Time & Hourly Reporting" },
       {
         property: "og:description",
         content: "Clock tracking, hourly activity logs and admin-managed employee accounts.",

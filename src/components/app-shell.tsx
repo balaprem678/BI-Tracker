@@ -349,14 +349,14 @@ export function AppShell({
         <button
           onClick={() => setCollapsed((c) => !c)}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="ml-auto hidden size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:grid"
+          className="ml-auto hidden size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground xl:grid"
         >
           {collapsed ? <Menu className="size-4" /> : <ChevronLeft className="size-4" />}
         </button>
         <button
           onClick={() => setMobileOpen(false)}
           aria-label="Close sidebar"
-          className="ml-auto grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:hidden"
+          className="ml-auto grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground xl:hidden"
         >
           <X className="size-4" />
         </button>
@@ -414,13 +414,13 @@ export function AppShell({
   return (
     <div className="flex min-h-screen w-full bg-background">
       <aside
-        className={`hidden shrink-0 lg:block ${collapsed ? "w-[4.5rem]" : "w-64"} transition-[width] duration-200`}
+        className={`hidden shrink-0 xl:block ${collapsed ? "w-[4.5rem]" : "w-64"} transition-[width] duration-200`}
       >
         <div className="sticky top-0 h-screen">{sidebar}</div>
       </aside>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+        <div className="fixed inset-0 z-40 xl:hidden">
           <div
             className="absolute inset-0 bg-foreground/30"
             onClick={() => setMobileOpen(false)}
@@ -436,26 +436,28 @@ export function AppShell({
             <button
               onClick={() => setMobileOpen(true)}
               aria-label="Open sidebar"
-              className="grid size-9 place-items-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:hidden"
+              className="grid size-9 place-items-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground xl:hidden"
             >
               <Menu className="size-4" />
             </button>
 
-            <nav className="flex items-center gap-1 rounded-md border border-border bg-secondary/40 p-1 shrink-0">
+            <nav className="hidden shrink-0 items-center gap-1 rounded-md border border-border bg-secondary/40 p-1 xl:flex">
               {tabs.map((tab) => {
                 const active = pathname.startsWith(tab.to);
                 return (
                   <Link
                     key={tab.to}
                     to={tab.to}
-                    className={`flex items-center gap-2 rounded px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm ${
+                    aria-label={tab.label}
+                    title={tab.label}
+                    className={`flex items-center gap-2 rounded px-1.5 py-1.5 sm:px-1.5 text-xs font-medium transition-colors  sm:text-sm ${
                       active
                         ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     <tab.icon className="size-4 shrink-0" />
-                    <span className="whitespace-nowrap">{tab.label}</span>
+                    <span className="hidden whitespace-nowrap 2xl:inline">{tab.label}</span>
                     {tab.badge !== undefined && tab.badge > 0 && (
                       <span className="ml-0.5 rounded-full bg-destructive px-1.5 py-0.2 text-[10px] font-bold text-destructive-foreground">
                         {tab.badge}
@@ -711,7 +713,9 @@ export function AppShell({
             </div>
           )}
         </header>
-        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+        <main className="app-shell-content mx-auto w-full px-4 py-5 sm:px-6 sm:py-7 xl:px-8 xl:py-8 2xl:px-10">
+          {children}
+        </main>
       </div>
 
       {/* Background GPS movement tracker for clocked-in employees */}

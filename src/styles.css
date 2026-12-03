@@ -297,3 +297,45 @@ html[data-font-size="normal"] {
 html[data-font-size="large"] {
   font-size: 16px;
 }
+
+@media (min-width: 1400px) {
+  html[data-font-size="compact"] {
+    font-size: clamp(14px, calc(9.333px + 0.3333vw), 16px);
+  }
+
+  html[data-font-size="normal"] {
+    font-size: clamp(15px, calc(10.333px + 0.3333vw), 17px);
+  }
+
+  html[data-font-size="large"] {
+    font-size: clamp(16px, calc(11.333px + 0.3333vw), 18px);
+  }
+}
+
+.app-shell-content {
+  max-width: 80rem;
+}
+
+@media (min-width: 1400px) {
+  .app-shell-content {
+    max-width: 85rem;
+  }
+}
+
+@media (min-width: 1600px) {
+  .app-shell-content {
+    max-width: 96rem;
+  }
+}
+
+@media (min-width: 1800px) {
+  .app-shell-content {
+    max-width: 108rem;
+  }
+}
+
+@media (min-width: 1900px) {
+  .app-shell-content {
+    max-width: 114rem;
+  }
+}

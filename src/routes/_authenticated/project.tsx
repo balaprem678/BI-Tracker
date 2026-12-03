@@ -611,7 +611,6 @@ function ProjectPage() {
                     <tr>
                       <th className="px-4 py-3">Code / Name</th>
                       <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Progress</th>
                       <th className="px-4 py-3">Assigned Team</th>
                       <th className="px-4 py-3">Deadline</th>
                       <th className="px-4 py-3">Logged Hours</th>
@@ -642,17 +641,6 @@ function ProjectPage() {
                           >
                             {project.status}
                           </span>
-                        </td>
-                        <td className="px-4 py-3.5 min-w-[140px]">
-                          <div className="flex items-center gap-2">
-                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                              <div
-                                className="h-full bg-primary"
-                                style={{ width: `${Math.min(100, Math.max(0, project.progress_percent || 0))}%` }}
-                              />
-                            </div>
-                            <span className="font-semibold text-[11px]">{project.progress_percent || 0}%</span>
-                          </div>
                         </td>
                         <td className="px-4 py-3.5">
                           {project.assigned_employees && project.assigned_employees.length > 0 ? (
@@ -843,7 +831,6 @@ function ProjectPage() {
                     <th className="px-4 py-3">Project Name</th>
                     <th className="px-4 py-3">Assigned Team</th>
                     <th className="px-4 py-3">Team Size</th>
-                    <th className="px-4 py-3">Progress %</th>
                     <th className="px-4 py-3">Logged Hours</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Drill Down</th>
@@ -876,7 +863,6 @@ function ProjectPage() {
                         )}
                       </td>
                       <td className="px-4 py-3.5">{proj.assigned_employees?.length || 0} members</td>
-                      <td className="px-4 py-3.5 font-bold text-primary">{proj.progress_percent || 0}%</td>
                       <td className="px-4 py-3.5 font-mono">{formatHours(proj.logged_hours)}</td>
                       <td className="px-4 py-3.5">
                         <span className="rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary">

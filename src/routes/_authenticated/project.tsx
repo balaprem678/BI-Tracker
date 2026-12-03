@@ -303,34 +303,6 @@ function ProjectPage() {
 
         {/* Tab & View Mode Actions */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* List/Grid View Mode Toggle */}
-          <div className="flex items-center rounded-lg border border-border bg-card p-1">
-            <button
-              onClick={() => handleToggleViewMode("grid")}
-              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
-                viewMode === "grid"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              title="Grid View"
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              Grid
-            </button>
-            <button
-              onClick={() => handleToggleViewMode("list")}
-              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
-                viewMode === "list"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              title="List View"
-            >
-              <List className="h-3.5 w-3.5" />
-              List
-            </button>
-          </div>
-
           {/* Action Buttons */}
           {isPrivileged && (
             <button
@@ -430,8 +402,37 @@ function ProjectPage() {
                 />
               </div>
 
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                Showing <strong className="text-foreground">{filteredProjects.length}</strong> of {projectsList.length} projects
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center rounded-lg border border-border bg-card p-1">
+                  <button
+                    onClick={() => handleToggleViewMode("grid")}
+                    className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
+                      viewMode === "grid"
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                    title="Grid View"
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    Grid
+                  </button>
+                  <button
+                    onClick={() => handleToggleViewMode("list")}
+                    className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
+                      viewMode === "list"
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                    title="List View"
+                  >
+                    <List className="h-3.5 w-3.5" />
+                    List
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                  Showing <strong className="text-foreground">{filteredProjects.length}</strong> of {projectsList.length} projects
+                </div>
               </div>
             </div>
           </Panel>

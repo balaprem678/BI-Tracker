@@ -124,6 +124,16 @@ export type LocalProjectAssignment = {
   assigned_at: string;
 };
 
+export type LocalProjectChecklistItem = {
+  id: string;
+  project_id: string;
+  title: string;
+  position: number;
+  is_completed: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
 export type LocalProjectSession = {
   id: string;
   user_id: string;
@@ -202,6 +212,7 @@ export interface LocalDatabaseSchema {
   leave_requests: LocalLeaveRequest[];
   projects: LocalProject[];
   project_assignments: LocalProjectAssignment[];
+  project_checklist_items: LocalProjectChecklistItem[];
   project_sessions: LocalProjectSession[];
   employee_salary_structures: LocalSalaryStructure[];
   payslips: LocalPayslip[];
@@ -561,6 +572,8 @@ export function generateSeedData(): LocalDatabaseSchema {
     { id: "assign-6", project_id: "proj-3", user_id: SEED_SUBADMIN_ID, assigned_at: sampleDateIso(-8, 9, 0) },
   ];
 
+  const project_checklist_items: LocalProjectChecklistItem[] = [];
+
   const project_sessions: LocalProjectSession[] = [
     {
       id: "sess-1",
@@ -711,6 +724,7 @@ export function generateSeedData(): LocalDatabaseSchema {
     leave_requests,
     projects,
     project_assignments,
+    project_checklist_items,
     project_sessions,
     employee_salary_structures,
     payslips,
@@ -908,7 +922,6 @@ export class LocalQueryBuilder {
   }
 
   select(fields = "*", options?: { count?: "exact" | "planned" | "estimated"; head?: boolean }) {
-    this.action = "select";
     this.selectFields = fields;
     if (options?.head) {
       this.limitCount = 0;

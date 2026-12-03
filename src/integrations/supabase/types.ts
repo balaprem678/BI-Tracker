@@ -224,6 +224,36 @@ export type Database = {
         }
         Relationships: []
       }
+      project_checklist_items: {
+        Row: {
+          id: string
+          project_id: string
+          title: string
+          position: number
+          is_completed: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          project_id: string
+          title: string
+          position?: number
+          is_completed?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          project_id?: string
+          title?: string
+          position?: number
+          is_completed?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       project_sessions: {
         Row: {
           id: string

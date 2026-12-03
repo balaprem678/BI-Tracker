@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   FolderCheck,
   Clock,
+  ListChecks,
+  ChevronDown,
 } from "lucide-react";
 import { Panel } from "@/components/app-shell";
 import { toast } from "sonner";
@@ -19,6 +21,8 @@ import {
   pauseProjectSession,
   endProjectForToday,
   autoStopMidnightSessions,
+  updateProjectChecklistItem,
+  ProjectChecklistItem,
   ProjectSession,
 } from "@/lib/project.functions";
 
@@ -60,6 +64,7 @@ export interface ProjectWorkstationProps {
     code?: string | null;
     description?: string | null;
     status?: string | null;
+    checklist_items?: ProjectChecklistItem[];
   }>;
   className?: string;
   defaultDate?: string;
@@ -78,6 +83,7 @@ export function ProjectWorkstation({
   const pauseSessionFn = useServerFn(pauseProjectSession);
   const endProjectFn = useServerFn(endProjectForToday);
   const autoStopMidnightFn = useServerFn(autoStopMidnightSessions);
+  const updateChecklistItemFn = useServerFn(updateProjectChecklistItem);
 
   const today = todayIso(0);
   const [selectedDate, setSelectedDate] = useState(defaultDate || today);
@@ -187,6 +193,16 @@ export function ProjectWorkstation({
       toast.error(err.message || "Failed to end project for today."),
   });
 
+  const checklistMutation = useMutation({
+    mutationFn: (data: { itemId: string; isCompleted: boolean }) =>
+      updateChecklistItemFn({ data }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["my-projects"] });
+    },
+    onError: (err: any) =>
+      toast.error(err.message || "Failed to update project checklist."),
+  });
+
   // Compute live duration per project
   const projectLiveState = useMemo(() => {
     const map = new Map<
@@ -194,6 +210,7 @@ export function ProjectWorkstation({
       {
         session?: ProjectSession | undefined;
         isRunning: boolean;
+        isPaused: boolean;
         isDailyEnded: boolean;
         currentSeconds: number;
         status: string;
@@ -205,7 +222,9 @@ export function ProjectWorkstation({
       const active = userSessions.find(
         (s) => !s.end_time && s.status === "In Progress" && !s.daily_ended,
       );
+      const latestSession = userSessions[userSessions.length - 1];
       const isDailyEnded = userSessions.some((s) => s.daily_ended);
+      const isPaused = !active && latestSession?.status === "Paused";
 
       let accumulated = userSessions.reduce(
         (acc, s) => acc + (s.duration_seconds || 0),
@@ -219,15 +238,16 @@ export function ProjectWorkstation({
       }
 
       map.set(p.id, {
-        session: active || userSessions[0],
+        session: active || latestSession,
         isRunning: Boolean(active),
+        isPaused,
         isDailyEnded,
         currentSeconds: accumulated,
         status: isDailyEnded
           ? "Completed Today"
           : active
           ? "In Progress"
-          : p.status || "Not Started",
+          : latestSession?.status || p.status || "Not Started",
       });
     }
     return map;
@@ -272,6 +292,7 @@ export function ProjectWorkstation({
             {projects.map((proj) => {
               const state = projectLiveState.get(proj.id) || {
                 isRunning: false,
+                isPaused: false,
                 isDailyEnded: false,
                 currentSeconds: 0,
                 status: "Not Started",
@@ -330,6 +351,51 @@ export function ProjectWorkstation({
                     <p className="mt-1 text-xs text-muted-foreground line-clamp-2 min-h-[2rem]">
                       {proj.description || "Active business intelligence track."}
                     </p>
+                    {(proj.checklist_items?.length ?? 0) > 0 && (
+                      <details className="group mt-4 rounded-lg border border-border/60 bg-background/70 p-3">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                            <ListChecks className="size-3.5 text-primary" />
+                            Project checklist
+                          </span>
+                          <span className="inline-flex items-center gap-2 text-[10px] text-muted-foreground">
+                            {proj.checklist_items!.filter((item) => item.is_completed).length}/
+                            {proj.checklist_items!.length} done
+                            <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
+                          </span>
+                        </summary>
+                        <div className="mt-2 max-h-32 space-y-1 overflow-y-auto">
+                          {proj.checklist_items!.map((item) => (
+                            <label
+                              key={item.id}
+                              className="flex cursor-pointer items-start gap-2 rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-muted/50"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={item.is_completed}
+                                disabled={checklistMutation.isPending}
+                                onChange={(event) =>
+                                  checklistMutation.mutate({
+                                    itemId: item.id,
+                                    isCompleted: event.target.checked,
+                                  })
+                                }
+                                className="mt-0.5 size-3.5 shrink-0 accent-primary"
+                              />
+                              <span
+                                className={
+                                  item.is_completed
+                                    ? "text-muted-foreground line-through"
+                                    : "text-foreground"
+                                }
+                              >
+                                {item.title}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      </details>
+                    )}
                   </div>
 
                   {/* Timer Display */}
@@ -381,7 +447,38 @@ export function ProjectWorkstation({
                           className="flex-1 flex items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 py-2.5 text-xs font-bold text-primary hover:bg-primary/20 active:scale-[0.98] transition-all"
                         >
                           <CheckCircle2 className="size-3.5" />
-                          End for Today
+                          End of Day
+                        </button>
+                      </div>
+                    ) : state.isPaused ? (
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            startMutation.mutate({
+                              projectId: proj.id,
+                              projectName: proj.name,
+                            })
+                          }
+                          disabled={startMutation.isPending}
+                          className="flex-1 flex items-center justify-center gap-1.5 rounded-lg glow-primary bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:brightness-110 active:scale-[0.98] transition-all shadow-sm disabled:opacity-60"
+                        >
+                          <Play className="size-3.5" />
+                          Resume
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            state.session &&
+                            setEndingSession({
+                              sessionId: state.session.id,
+                              projectName: proj.name,
+                            })
+                          }
+                          className="flex-1 flex items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 py-2.5 text-xs font-bold text-primary hover:bg-primary/20 active:scale-[0.98] transition-all"
+                        >
+                          <CheckCircle2 className="size-3.5" />
+                          End of Day
                         </button>
                       </div>
                     ) : (
@@ -398,9 +495,7 @@ export function ProjectWorkstation({
                           className="flex-1 flex items-center justify-center gap-1.5 rounded-lg glow-primary bg-primary py-2.5 text-xs font-bold text-primary-foreground hover:brightness-110 active:scale-[0.98] transition-all shadow-sm"
                         >
                           <Play className="size-3.5" />
-                          {state.status === "Paused"
-                            ? "Resume Project"
-                            : "Start Project"}
+                          Start Project
                         </button>
                         {state.session && (
                           <button

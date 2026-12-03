@@ -21,6 +21,17 @@ export type Project = {
   assigned_members_count?: number;
   assigned_employees?: { id: string; full_name: string; email: string }[];
   logged_hours?: number;
+  checklist_items?: ProjectChecklistItem[];
+};
+
+export type ProjectChecklistItem = {
+  id: string;
+  project_id: string;
+  title: string;
+  position: number;
+  is_completed: boolean;
+  created_at: string;
+  updated_at: string;
 };
 
 export type ProjectSession = {
@@ -41,6 +52,17 @@ export type ProjectSession = {
   user_email?: string;
   staff_section?: string;
 };
+
+function getProjectChecklistErrorMessage(message: string) {
+  const checklistTableIsMissing =
+    /could not find the table ['"]public\.project_checklist_items['"] in the schema cache/i.test(
+      message,
+    ) ||
+    /relation ["']?public\.project_checklist_items["']? does not exist/i.test(message);
+
+  if (!checklistTableIsMissing) return message;
+  return "The project checklist table is missing in Supabase. Apply the migration 20261203090000_add_project_checklist_items.sql, then reload the schema cache.";
+}
 
 export async function checkCanManageProjects(supabase: any, userId: string): Promise<boolean> {
   const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", userId);
@@ -68,7 +90,13 @@ export const getMyProjects = createServerFn({ method: "GET" })
     const canManageProjects = await checkCanManageProjects(supabase, userId);
 
     // Get all projects & metadata
-    const [{ data: allProjects, error: pErr }, { data: profiles }, { data: assignments }, { data: sessions }] =
+    const [
+      { data: allProjects, error: pErr },
+      { data: profiles },
+      { data: assignments },
+      { data: sessions },
+      { data: checklistRows, error: checklistError },
+    ] =
       await Promise.all([
         supabase
           .from("projects")
@@ -77,9 +105,23 @@ export const getMyProjects = createServerFn({ method: "GET" })
         supabase.from("profiles").select("id, full_name, email"),
         supabase.from("project_assignments").select("project_id, user_id"),
         supabase.from("project_sessions").select("project_id, duration_seconds"),
+        supabase
+          .from("project_checklist_items")
+          .select("id, project_id, title, position, is_completed, created_at, updated_at")
+          .order("position", { ascending: true }),
       ]);
 
     if (pErr) throw new Error(pErr.message);
+    if (checklistError) {
+      throw new Error(getProjectChecklistErrorMessage(checklistError.message));
+    }
+
+    const checklistByProject = new Map<string, ProjectChecklistItem[]>();
+    for (const item of (checklistRows ?? []) as ProjectChecklistItem[]) {
+      const items = checklistByProject.get(item.project_id) ?? [];
+      items.push(item);
+      checklistByProject.set(item.project_id, items);
+    }
 
     const profileMap = new Map<string, any>((profiles ?? []).map((p: any) => [p.id, p]));
     const assignedProjectIds = new Set(
@@ -140,6 +182,7 @@ export const getMyProjects = createServerFn({ method: "GET" })
         assigned_members_count: assignedEmpList.length,
         assigned_employees: assignedEmpList,
         logged_hours: Number((loggedSeconds / 3600).toFixed(2)),
+        checklist_items: checklistByProject.get(proj.id) ?? [],
       } as Project;
     });
   });
@@ -429,6 +472,7 @@ const createProjectInput = z.object({
   deadline: z.string().optional().or(z.literal("")),
   estimatedHours: z.number().min(0).default(0),
   employeeIds: z.array(z.string()).optional(),
+  checklistItems: z.array(z.string().trim().min(1).max(250)).max(100).default([]),
   assignedSubAdminId: z.string().optional().or(z.literal("")),
 });
 
@@ -481,17 +525,98 @@ export const createProject = createServerFn({ method: "POST" })
     }
 
     if (createError) throw new Error(createError.message);
+    if (!created?.id) {
+      throw new Error("Project creation did not return a project ID.");
+    }
 
-    // Assign employees directly if provided
-    if (created?.id && data.employeeIds && data.employeeIds.length > 0) {
-      const rows = data.employeeIds.map((empId) => ({
-        project_id: created.id,
-        user_id: empId,
-      }));
-      await supabase.from("project_assignments").insert(rows);
+    try {
+      if (data.employeeIds && data.employeeIds.length > 0) {
+        const rows = data.employeeIds.map((empId) => ({
+          project_id: created.id,
+          user_id: empId,
+        }));
+        const { error } = await supabase.from("project_assignments").insert(rows);
+        if (error) throw new Error(error.message);
+      }
+
+      if (data.checklistItems.length > 0) {
+        const now = new Date().toISOString();
+        const rows = data.checklistItems.map((title, position) => ({
+          project_id: created.id,
+          title,
+          position,
+          created_at: now,
+          updated_at: now,
+        }));
+        const { error } = await supabase.from("project_checklist_items").insert(rows);
+        if (error) throw new Error(getProjectChecklistErrorMessage(error.message));
+      }
+    } catch (error) {
+      const { error: cleanupError } = await supabase
+        .from("projects")
+        .delete()
+        .eq("id", created.id);
+      if (cleanupError) {
+        const setupMessage =
+          error instanceof Error ? error.message : "Project setup failed.";
+        throw new Error(
+          `${setupMessage} The project could not be removed after the failure: ${cleanupError.message}`,
+        );
+      }
+      throw error;
     }
 
     return { ok: true as const, project: created, message: `Project ${data.name} created successfully.` };
+  });
+
+const updateProjectChecklistItemInput = z.object({
+  itemId: z.string().min(1),
+  isCompleted: z.boolean(),
+});
+
+export const updateProjectChecklistItem = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: z.input<typeof updateProjectChecklistItemInput>) =>
+    updateProjectChecklistItemInput.parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: item, error: itemError } = await supabase
+      .from("project_checklist_items")
+      .select("project_id")
+      .eq("id", data.itemId)
+      .maybeSingle();
+
+    if (itemError) {
+      throw new Error(getProjectChecklistErrorMessage(itemError.message));
+    }
+    if (!item) throw new Error("Checklist item not found.");
+
+    const canManage = await checkCanManageProjects(supabase, userId);
+    if (!canManage) {
+      const { data: assignment, error: assignmentError } = await supabase
+        .from("project_assignments")
+        .select("project_id")
+        .eq("project_id", item.project_id)
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (assignmentError) throw new Error(assignmentError.message);
+      if (!assignment) {
+        throw new Error("You are not assigned to this project's checklist.");
+      }
+    }
+
+    const { error } = await supabase
+      .from("project_checklist_items")
+      .update({
+        is_completed: data.isCompleted,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", data.itemId);
+
+    if (error) throw new Error(getProjectChecklistErrorMessage(error.message));
+    return { ok: true as const };
   });
 
 const updateProjectInput = z.object({

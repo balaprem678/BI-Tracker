@@ -38,17 +38,17 @@ import {
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
-      { title: "Personal Settings & Design — BI Tracker" },
+      { title: "Personal Settings & Design — BMS (Bharathi Management System)" },
       {
         name: "description",
         content:
-          "Personalize your BI Tracker experience with custom theme colors, dark/light appearance, display density, and font scaling.",
+          "Personalize your BMS (Bharathi Management System) experience with custom theme colors, dark/light appearance, display density, and font scaling.",
       },
-      { property: "og:title", content: "Personal Settings & Design — BI Tracker" },
+      { property: "og:title", content: "Personal Settings & Design — BMS" },
       {
         property: "og:description",
         content:
-          "Custom profile design settings for BI Tracker. Persists across logins for every employee and admin.",
+          "Custom profile design settings for BMS (Bharathi Management System). Persists across logins for every employee and admin.",
       },
     ],
   }),

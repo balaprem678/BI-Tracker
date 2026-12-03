@@ -53,13 +53,13 @@ import { formatHours } from "@/lib/time-utils";
 export const Route = createFileRoute("/_authenticated/bi-staff")({
   head: () => ({
     meta: [
-      { title: "BI Staff & Hourly Reports — BI Tracker" },
+      { title: "BI Staff & Hourly Reports — BMS (Bharathi Management System)" },
       {
         name: "description",
         content:
           "Admin console for browsing BI Staff members, tracking live attendance status, reading hourly activity reports, and inspecting employee records.",
       },
-      { property: "og:title", content: "BI Staff & Hourly Reports — BI Tracker" },
+      { property: "og:title", content: "BI Staff & Hourly Reports — BMS" },
     ],
   }),
   component: BiStaffPage,

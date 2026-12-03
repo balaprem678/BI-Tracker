@@ -22,16 +22,13 @@ import {
 export const Route = createFileRoute("/admin-login")({
   head: () => ({
     meta: [
-      { title: "Admin Sign in — BI Tracker" },
+      { title: "Admin Sign in — BMS (Bharathi Management System)" },
       {
         name: "description",
-        content: "Sign in to the BI Tracker Administrator Console.",
+        content: "Sign in to the BMS (Bharathi Management System) Administrator Console.",
       },
-      { property: "og:title", content: "Admin Sign in — BI Tracker" },
-      {
-        property: "og:description",
-        content: "Administrator sign in for BI Tracker.",
-      },
+      { property: "og:title", content: "Admin Sign in — BMS" },
+      { property: "og:description", content: "Administrator sign in for BMS (Bharathi Management System)." },
     ],
   }),
   component: AdminLoginPage,
@@ -162,9 +159,23 @@ function AdminLoginPage() {
   }
 
   return (
-    <main className="admin-login-scene grid-backdrop relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-8 sm:px-6">
-      <div className="admin-login-orb admin-login-orb-one" aria-hidden="true" />
-      <div className="admin-login-orb admin-login-orb-two" aria-hidden="true" />
+    <div className="grid-backdrop flex min-h-screen items-center justify-center px-4 py-8">
+      <div className="panel w-full max-w-md p-8">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="grid size-9 place-items-center rounded-md bg-primary text-primary-foreground">
+              <LayoutGrid className="size-4" />
+            </span>
+            <div>
+              <span className="block font-display text-lg font-semibold leading-tight">BMS</span>
+              <span className="block text-[10px] text-muted-foreground">Bharathi Management System</span>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+            <Shield className="size-3" />
+            Admin Portal
+          </span>
+        </div>
 
       <div className="admin-login-layout relative z-10 grid w-full max-w-5xl overflow-hidden rounded-3xl border border-border bg-surface shadow-2xl md:grid-cols-[1.05fr_0.95fr]">
         <section className="admin-login-intro relative flex flex-col justify-between overflow-hidden bg-foreground p-7 text-primary-foreground sm:p-10 md:min-h-[650px] md:p-12">

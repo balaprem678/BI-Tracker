@@ -40,7 +40,7 @@ import {
 export const Route = createFileRoute("/_authenticated/project")({
   head: () => ({
     meta: [
-      { title: "Project Management & Hours — BI Tracker" },
+      { title: "Project Management & Hours — BMS (Bharathi Management System)" },
       {
         name: "description",
         content:

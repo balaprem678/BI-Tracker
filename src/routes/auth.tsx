@@ -31,13 +31,13 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (search) => authSearchSchema.parse(search),
   head: () => ({
     meta: [
-      { title: "Employee Sign in — BI Tracker" },
+      { title: "Employee Sign in — BMS (Bharathi Management System)" },
       {
         name: "description",
         content:
-          "Sign in to BI Tracker to clock your shift and log your hourly work.",
+          "Sign in to BMS (Bharathi Management System) to clock your shift and log your hourly work.",
       },
-      { property: "og:title", content: "Employee Sign in — BI Tracker" },
+      { property: "og:title", content: "Employee Sign in — BMS" },
       {
         property: "og:description",
         content: "Employee time tracking and hourly reporting.",
@@ -196,15 +196,15 @@ function AuthPage() {
             <span className="grid size-10 place-items-center overflow-hidden rounded-xl bg-white p-1 shadow-lg shadow-black/15">
               <img
                 src={logo}
-                alt="BI Tracker Logo"
+                alt="BMS Logo"
                 className="size-full object-contain"
               />
             </span>
             <div>
               <p className="font-display text-base font-semibold tracking-tight">
-                BI Tracker
+                BMS
               </p>
-              <p className="text-xs text-white/60">Work smarter, together</p>
+              <p className="text-xs text-white/60">Bharathi Management System</p>
             </div>
           </div>
 
@@ -267,12 +267,12 @@ function AuthPage() {
                 <span className="grid size-8 place-items-center overflow-hidden rounded-lg bg-white p-0.5 shadow-sm ring-1 ring-slate-200">
                   <img
                     src={logo}
-                    alt="BI Tracker Logo"
+                    alt="BMS Logo"
                     className="size-full object-contain"
                   />
                 </span>
                 <span className="font-display text-sm font-semibold">
-                  BI Tracker
+                  BMS
                 </span>
               </div>
               <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-cyan-700/15 bg-cyan-50 px-2.5 py-1 text-[11px] font-semibold text-cyan-800">

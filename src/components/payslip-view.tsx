@@ -316,10 +316,10 @@ export function generatePrintablePayslipHtml(payslip: Payslip): string {
     <table class="header-table">
       <tr>
         <td style="width: 56px; vertical-align: top;">
-          <div class="company-logo">BI</div>
+          <div class="company-logo">BMS</div>
         </td>
         <td style="vertical-align: top;">
-          <h1 class="company-name">BI Tracker Enterprise</h1>
+          <h1 class="company-name">BMS (Bharathi Management System)</h1>
           <div class="company-sub">Business Intelligence & Technology Solutions Pvt. Ltd.</div>
           <div class="company-address">Corporate HQ: Tech Park, Sector 4, Bangalore, Karnataka - 560100 • payroll@bi-tracker.io</div>
         </td>
@@ -453,7 +453,7 @@ export function generatePrintablePayslipHtml(payslip: Payslip): string {
         </td>
         <td>
           <div style="height: 36px; text-align: center; font-size: 11px; font-weight: 700; color: #0284c7;">
-            BI Tracker Enterprise HR
+            BMS (Bharathi Management System) HR
           </div>
           <div class="sig-line">Authorized Signatory (HR / Accounts)</div>
         </td>
@@ -461,7 +461,7 @@ export function generatePrintablePayslipHtml(payslip: Payslip): string {
     </table>
 
     <div class="footer-note">
-      * Note: This is an official system-generated electronic payslip and does not require a physical wet signature. Generated on ${formatDateSafe(payslip.generated_at)} by BI Tracker Enterprise Payroll Engine. For questions or discrepancies, please contact hr-payroll@bi-tracker.io within 7 days of payout.
+      * Note: This is an official system-generated electronic payslip and does not require a physical wet signature. Generated on ${formatDateSafe(payslip.generated_at)} by BMS (Bharathi Management System) Payroll Engine. For questions or discrepancies, please contact hr-payroll@bi-tracker.io within 7 days of payout.
     </div>
   </div>
 </body>
@@ -577,12 +577,12 @@ export function PayslipViewModal({
             {/* Header / Org Branding */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-5 border-b border-border/60 gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-black text-xl">
-                  BI
+                <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-black text-base">
+                  BMS
                 </div>
                 <div>
                   <h1 className="text-xl font-bold tracking-tight text-foreground">
-                    BI TRACKER ENTERPRISE
+                    BMS (BHARATHI MANAGEMENT SYSTEM)
                   </h1>
                   <p className="text-xs text-muted-foreground">
                     Business Intelligence & Technical Solutions Pvt. Ltd.
@@ -774,12 +774,12 @@ export function PayslipViewModal({
               <div className="max-w-md text-left">
                 <p>
                   * This document is an official computer-generated salary slip and requires no physical signature.
-                  Generated via BI Tracker Payroll Management Engine.
+                  Generated via BMS (Bharathi Management System) Payroll Engine.
                 </p>
               </div>
               <div className="text-right flex items-center gap-2 border border-border/60 px-3 py-1.5 rounded-lg bg-muted/20">
                 <Building2 className="w-4 h-4 text-primary" />
-                <span className="font-medium text-foreground">BI Tracker Enterprise Payroll System</span>
+                <span className="font-medium text-foreground">BMS (Bharathi Management System)</span>
               </div>
             </div>
           </div>

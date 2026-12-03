@@ -13,13 +13,13 @@ const SUBADMIN_EMAIL = "subadmin@bi-tracker.local";
 export const Route = createFileRoute("/sub-admin-login")({
   head: () => ({
     meta: [
-      { title: "Sub-Admin Sign in — BI Tracker" },
+      { title: "Sub-Admin Sign in — BMS (Bharathi Management System)" },
       {
         name: "description",
-        content: "Sign in to the BI Tracker Sub-Admin Operations Portal.",
+        content: "Sign in to the BMS (Bharathi Management System) Sub-Admin Operations Portal.",
       },
-      { property: "og:title", content: "Sub-Admin Sign in — BI Tracker" },
-      { property: "og:description", content: "Sub-Admin sign in for BI Tracker." },
+      { property: "og:title", content: "Sub-Admin Sign in — BMS" },
+      { property: "og:description", content: "Sub-Admin sign in for BMS (Bharathi Management System)." },
     ],
   }),
   component: SubAdminLoginPage,
@@ -109,7 +109,10 @@ function SubAdminLoginPage() {
             <span className="grid size-9 place-items-center rounded-md bg-amber-500 text-black font-bold">
               <LayoutGrid className="size-4" />
             </span>
-            <span className="font-display text-lg font-semibold">BI Tracker</span>
+            <div>
+              <span className="block font-display text-lg font-semibold leading-tight">BMS</span>
+              <span className="block text-[10px] text-muted-foreground">Bharathi Management System</span>
+            </div>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-500">
             <UserCheck className="size-3" />

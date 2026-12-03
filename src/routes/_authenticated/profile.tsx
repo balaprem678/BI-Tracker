@@ -46,12 +46,12 @@ import { LEAVE_TYPES } from "@/lib/constants";
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
     meta: [
-      { title: "Employee Profile — BI Tracker" },
+      { title: "Employee Profile — BMS (Bharathi Management System)" },
       {
         name: "description",
-        content: "View and manage your complete employee profile in BI Tracker.",
+        content: "View and manage your complete employee profile in BMS (Bharathi Management System).",
       },
-      { property: "og:title", content: "Employee Profile — BI Tracker" },
+      { property: "og:title", content: "Employee Profile — BMS" },
     ],
   }),
   component: ProfilePage,

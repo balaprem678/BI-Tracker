@@ -37,13 +37,13 @@ import {
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Employee BI Tracker — Dashboard" },
+      { title: "Employee Dashboard — BMS (Bharathi Management System)" },
       {
         name: "description",
         content:
           "Automated shift and project tracking with real-time analytics and session summaries.",
       },
-      { property: "og:title", content: "Employee BI Tracker — Dashboard" },
+      { property: "og:title", content: "Employee Dashboard — BMS" },
       {
         property: "og:description",
         content: "Track real-time shifts and project session analytics.",

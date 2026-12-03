@@ -51,7 +51,7 @@ async function fetchNominatim(lat: number, lng: number): Promise<string> {
     const response = await fetch(
       `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=en`,
       {
-        headers: { "User-Agent": "BITracker-App/1.0" },
+        headers: { "User-Agent": "BMS-App/1.0" },
         signal: controller.signal,
       },
     );

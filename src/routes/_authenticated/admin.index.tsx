@@ -185,8 +185,19 @@ function AdminPanel() {
 
   if (!session) {
     return (
-      <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">
-        Loading admin console…
+      <div
+        className="grid min-h-screen place-items-center text-sm text-muted-foreground"
+        role="status"
+      >
+        <div className="flex flex-col items-center gap-3">
+          <img
+            src="/Images/loader.gif"
+            alt=""
+            aria-hidden="true"
+            className="size-24 object-contain"
+          />
+          {/* <span>Loading admin console…</span> */}
+        </div>
       </div>
     );
   }

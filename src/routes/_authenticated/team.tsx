@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   Activity,
@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { AppShell, Panel, Stat } from "@/components/app-shell";
 import { LocationAccuracyBadge } from "@/components/location-accuracy-badge";
+import { groupShiftsByDate } from "@/lib/shift-grouping";
 import { getSessionInfo, updateShiftLocation } from "@/lib/tracker.functions";
 import {
   getEmployeeAllData,
@@ -751,45 +752,105 @@ function TeamPage() {
                           <p className="text-xs text-muted-foreground">No shift clock-ins during this period.</p>
                         ) : (
                           <ul className="divide-y divide-border rounded-md border border-border bg-card">
-                            {r.shifts.map((s, i) => (
-                              <li
-                                key={`${r.userId}-shift-${i}`}
-                                className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-xs"
-                              >
-                                <span className="stat-number font-medium text-foreground w-24">
-                                  {s.date}
-                                </span>
-                                <div className="flex-1 min-w-0">
-                                  <span className="text-muted-foreground">
-                                    In {new Date(s.clockIn).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · Out{" "}
-                                    {s.clockOut
-                                      ? new Date(s.clockOut).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-                                      : "in progress"}
-                                  </span>
-                                  {s.clockInLocationName && (
-                                    <p className="text-[11px] text-foreground/80 flex flex-wrap items-center gap-1.5 font-medium mt-0.5">
-                                      <span>📍 {s.clockInLocationName}</span>
-                                      <LocationAccuracyBadge
-                                        accuracy={s.clockInAccuracy}
-                                        locationName={s.clockInLocationName}
-                                      />
-                                      {s.clockOutLocationName && s.clockOutLocationName !== s.clockInLocationName && (
-                                        <span className="text-muted-foreground font-normal inline-flex items-center gap-1">
-                                          (Out: {s.clockOutLocationName})
+                            {groupShiftsByDate(r.shifts).map((group) => {
+                              if (group.shifts.length === 1) {
+                                const s = group.shifts[0];
+                                return (
+                                  <li
+                                    key={`${r.userId}-shift-${group.date}`}
+                                    className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-xs"
+                                  >
+                                    <span className="stat-number font-medium text-foreground w-24">
+                                      {group.date}
+                                    </span>
+                                    <div className="flex-1 min-w-0">
+                                      <span className="text-muted-foreground">
+                                        In {new Date(s.clockIn).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · Out{" "}
+                                        {s.clockOut
+                                          ? new Date(s.clockOut).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                                          : "in progress"}
+                                      </span>
+                                      {s.clockInLocationName && (
+                                        <p className="text-[11px] text-foreground/80 flex flex-wrap items-center gap-1.5 font-medium mt-0.5">
+                                          <span>📍 {s.clockInLocationName}</span>
                                           <LocationAccuracyBadge
-                                            accuracy={s.clockOutAccuracy}
-                                            locationName={s.clockOutLocationName}
+                                            accuracy={s.clockInAccuracy}
+                                            locationName={s.clockInLocationName}
                                           />
-                                        </span>
+                                          {s.clockOutLocationName && s.clockOutLocationName !== s.clockInLocationName && (
+                                            <span className="text-muted-foreground font-normal inline-flex items-center gap-1">
+                                              (Out: {s.clockOutLocationName})
+                                              <LocationAccuracyBadge
+                                                accuracy={s.clockOutAccuracy}
+                                                locationName={s.clockOutLocationName}
+                                              />
+                                            </span>
+                                          )}
+                                        </p>
                                       )}
-                                    </p>
-                                  )}
-                                </div>
-                                <span className="stat-number ml-auto font-semibold text-primary">
-                                  {s.clockOut ? formatHours(s.hours) : "in progress"}
-                                </span>
-                              </li>
-                            ))}
+                                    </div>
+                                    <span className="stat-number ml-auto font-semibold text-primary">
+                                      {s.clockOut ? formatHours(s.hours) : "in progress"}
+                                    </span>
+                                  </li>
+                                );
+                              }
+
+                              return (
+                                <li key={`${r.userId}-day-${group.date}`} className="text-xs">
+                                  <details className="group">
+                                    <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-3 py-2.5 hover:bg-secondary/25 [&::-webkit-details-marker]:hidden">
+                                      <span className="stat-number font-medium text-foreground inline-flex items-center gap-1.5">
+                                        <ChevronRight className="size-3.5 text-muted-foreground transition-transform group-open:rotate-90" />
+                                        {group.date}
+                                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                                          {group.shifts.length} shifts
+                                        </span>
+                                      </span>
+                                      <span className="text-muted-foreground">
+                                        In {new Date(group.firstClockIn).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · Out{" "}
+                                        {group.lastClockOut
+                                          ? new Date(group.lastClockOut).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                                          : "in progress"}
+                                      </span>
+                                      <span className="stat-number ml-auto font-semibold text-primary">
+                                        {group.hasActiveShift ? "in progress" : formatHours(group.totalHours)}
+                                      </span>
+                                    </summary>
+                                    <div className="divide-y divide-border/40 border-t border-border/50 bg-secondary/15 pl-8 pr-3">
+                                      {group.shifts.map((s, idx) => (
+                                        <div
+                                          key={`${r.userId}-shift-${group.date}-${idx}`}
+                                          className="flex flex-wrap items-center justify-between gap-3 py-2 text-[11px]"
+                                        >
+                                          <div className="flex-1 min-w-0">
+                                            <span className="font-medium text-foreground mr-2">#{idx + 1}</span>
+                                            <span className="text-muted-foreground">
+                                              In {new Date(s.clockIn).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · Out{" "}
+                                              {s.clockOut
+                                                ? new Date(s.clockOut).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                                                : "in progress"}
+                                            </span>
+                                            {s.clockInLocationName && (
+                                              <p className="text-[11px] text-foreground/80 flex flex-wrap items-center gap-1.5 font-medium mt-0.5">
+                                                <span>📍 {s.clockInLocationName}</span>
+                                                <LocationAccuracyBadge
+                                                  accuracy={s.clockInAccuracy}
+                                                  locationName={s.clockInLocationName}
+                                                />
+                                              </p>
+                                            )}
+                                          </div>
+                                          <span className="stat-number font-semibold text-primary">
+                                            {s.clockOut ? formatHours(s.hours) : "in progress"}
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </details>
+                                </li>
+                              );
+                            })}
                           </ul>
                         )}
                       </div>
@@ -1074,6 +1135,7 @@ function EmployeeAllDataModal({
 
   const [isFullscreen, setIsFullscreen] = useState(true);
   const [activeTab, setActiveTab] = useState<"logs" | "shifts" | "leaves" | "profile">("logs");
+  const [expandedShiftDates, setExpandedShiftDates] = useState<Record<string, boolean>>({});
   const [logSearch, setLogSearch] = useState("");
   const [logDateFilter, setLogDateFilter] = useState("");
 
@@ -1424,98 +1486,292 @@ function EmployeeAllDataModal({
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-border">
-                            {data.shifts.map((s) => (
-                              <tr key={s.id} className="hover:bg-secondary/20">
-                                <td className="stat-number px-4 py-3 font-medium text-foreground">
-                                  {String(s.clockIn).slice(0, 10)}
-                                </td>
-                                <td className="stat-number px-4 py-3 text-muted-foreground">
-                                  {new Date(s.clockIn).toLocaleTimeString([], {
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  })}
-                                </td>
-                                <td className="stat-number px-4 py-3 text-muted-foreground">
-                                  {s.clockOut ? (
-                                    new Date(s.clockOut).toLocaleTimeString([], {
-                                      hour: "2-digit",
-                                      minute: "2-digit",
-                                    })
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
-                                      <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                      In progress
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="px-4 py-3 text-foreground">
-                                  <div className="flex flex-col gap-1.5 text-xs">
-                                    <div className="flex items-center gap-1.5 font-medium text-foreground">
-                                      <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                                        In
-                                      </span>
-                                      {s.clockInLocationName ? (
-                                        <span className="inline-flex flex-wrap items-center gap-1.5">
-                                          <span>📍 {s.clockInLocationName}</span>
-                                          <LocationAccuracyBadge
-                                            accuracy={s.clockInAccuracy}
-                                            locationName={s.clockInLocationName}
-                                          />
-                                        </span>
+                            {groupShiftsByDate(data.shifts).map((group) => {
+                              const isMulti = group.shifts.length > 1;
+                              const isExpanded = Boolean(expandedShiftDates[group.date]);
+
+                              if (!isMulti) {
+                                const s = group.shifts[0];
+                                return (
+                                  <tr key={s.id} className="hover:bg-secondary/20">
+                                    <td className="stat-number px-4 py-3 font-medium text-foreground whitespace-nowrap">
+                                      {group.date}
+                                    </td>
+                                    <td className="stat-number px-4 py-3 text-muted-foreground whitespace-nowrap">
+                                      {new Date(s.clockIn).toLocaleTimeString([], {
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                      })}
+                                    </td>
+                                    <td className="stat-number px-4 py-3 text-muted-foreground whitespace-nowrap">
+                                      {s.clockOut ? (
+                                        new Date(s.clockOut).toLocaleTimeString([], {
+                                          hour: "2-digit",
+                                          minute: "2-digit",
+                                        })
                                       ) : (
-                                        <span className="text-[11px] italic text-muted-foreground">Not recorded</span>
-                                      )}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setEditingShiftLoc({ id: s.id, type: "in", currentLoc: s.clockInLocationName || "" });
-                                          setNewLocInput(s.clockInLocationName || (data?.profile?.workLocation ? `${data.profile.workLocation}, Tamil Nadu, India` : ""));
-                                        }}
-                                        className="ml-1 text-muted-foreground hover:text-primary transition-colors p-0.5"
-                                        title="Edit Clock-In location"
-                                      >
-                                        <Pencil className="size-3" />
-                                      </button>
-                                    </div>
-                                    {s.clockOut && (
-                                      <div className="flex items-center gap-1.5 font-medium text-foreground">
-                                        <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                                          Out
+                                        <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+                                          <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                          In progress
                                         </span>
-                                        {s.clockOutLocationName ? (
-                                          <span className="inline-flex flex-wrap items-center gap-1.5">
-                                            <span>📍 {s.clockOutLocationName}</span>
-                                            <LocationAccuracyBadge
-                                              accuracy={s.clockOutAccuracy}
-                                              locationName={s.clockOutLocationName}
-                                            />
+                                      )}
+                                    </td>
+                                    <td className="px-4 py-3 text-foreground">
+                                      <div className="flex flex-col gap-1.5 text-xs">
+                                        <div className="flex items-center gap-1.5 font-medium text-foreground">
+                                          <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                                            In
                                           </span>
-                                        ) : (
-                                          <span className="text-[11px] italic text-muted-foreground">Not recorded</span>
+                                          {s.clockInLocationName ? (
+                                            <span className="inline-flex flex-wrap items-center gap-1.5">
+                                              <span>📍 {s.clockInLocationName}</span>
+                                              <LocationAccuracyBadge
+                                                accuracy={s.clockInAccuracy}
+                                                locationName={s.clockInLocationName}
+                                              />
+                                            </span>
+                                          ) : (
+                                            <span className="text-[11px] italic text-muted-foreground">Not recorded</span>
+                                          )}
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setEditingShiftLoc({ id: s.id, type: "in", currentLoc: s.clockInLocationName || "" });
+                                              setNewLocInput(s.clockInLocationName || (data?.profile?.workLocation ? `${data.profile.workLocation}, Tamil Nadu, India` : ""));
+                                            }}
+                                            className="ml-1 text-muted-foreground hover:text-primary transition-colors p-0.5"
+                                            title="Edit Clock-In location"
+                                          >
+                                            <Pencil className="size-3" />
+                                          </button>
+                                        </div>
+                                        {s.clockOut && (
+                                          <div className="flex items-center gap-1.5 font-medium text-foreground">
+                                            <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                                              Out
+                                            </span>
+                                            {s.clockOutLocationName ? (
+                                              <span className="inline-flex flex-wrap items-center gap-1.5">
+                                                <span>📍 {s.clockOutLocationName}</span>
+                                                <LocationAccuracyBadge
+                                                  accuracy={s.clockOutAccuracy}
+                                                  locationName={s.clockOutLocationName}
+                                                />
+                                              </span>
+                                            ) : (
+                                              <span className="text-[11px] italic text-muted-foreground">Not recorded</span>
+                                            )}
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                setEditingShiftLoc({ id: s.id, type: "out", currentLoc: s.clockOutLocationName || "" });
+                                                setNewLocInput(s.clockOutLocationName || (data?.profile?.workLocation ? `${data.profile.workLocation}, Tamil Nadu, India` : ""));
+                                              }}
+                                              className="ml-1 text-muted-foreground hover:text-primary transition-colors p-0.5"
+                                              title="Edit Clock-Out location"
+                                            >
+                                              <Pencil className="size-3" />
+                                            </button>
+                                          </div>
                                         )}
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setEditingShiftLoc({ id: s.id, type: "out", currentLoc: s.clockOutLocationName || "" });
-                                            setNewLocInput(s.clockOutLocationName || (data?.profile?.workLocation ? `${data.profile.workLocation}, Tamil Nadu, India` : ""));
-                                          }}
-                                          className="ml-1 text-muted-foreground hover:text-primary transition-colors p-0.5"
-                                          title="Edit Clock-Out location"
-                                        >
-                                          <Pencil className="size-3" />
-                                        </button>
                                       </div>
-                                    )}
-                                  </div>
-                                </td>
-                                <td className="stat-number px-4 py-3 font-semibold text-primary">
-                                  {formatHours(s.hours)}
-                                </td>
-                                <td className="px-4 py-3 text-muted-foreground">
-                                  {s.note || "—"}
-                                </td>
-                              </tr>
-                            ))}
+                                    </td>
+                                    <td className="stat-number px-4 py-3 font-semibold text-primary whitespace-nowrap">
+                                      {formatHours(s.hours)}
+                                    </td>
+                                    <td className="px-4 py-3 text-muted-foreground">
+                                      {s.note || "—"}
+                                    </td>
+                                  </tr>
+                                );
+                              }
+
+                              return (
+                                <Fragment key={group.date}>
+                                  <tr
+                                    onClick={() =>
+                                      setExpandedShiftDates((prev) => ({
+                                        ...prev,
+                                        [group.date]: !prev[group.date],
+                                      }))
+                                    }
+                                    className="cursor-pointer bg-secondary/10 hover:bg-secondary/30 transition-colors"
+                                  >
+                                    <td className="stat-number px-4 py-3 font-medium text-foreground whitespace-nowrap">
+                                      <div className="inline-flex items-center gap-2">
+                                        {isExpanded ? (
+                                          <ChevronDown className="size-4 text-primary shrink-0" />
+                                        ) : (
+                                          <ChevronRight className="size-4 text-muted-foreground shrink-0" />
+                                        )}
+                                        <span>{group.date}</span>
+                                        <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">
+                                          {group.shifts.length} shifts
+                                        </span>
+                                      </div>
+                                    </td>
+                                    <td className="stat-number px-4 py-3 text-muted-foreground whitespace-nowrap">
+                                      {new Date(group.firstClockIn).toLocaleTimeString([], {
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                      })}
+                                    </td>
+                                    <td className="stat-number px-4 py-3 text-muted-foreground whitespace-nowrap">
+                                      {group.lastClockOut ? (
+                                        new Date(group.lastClockOut).toLocaleTimeString([], {
+                                          hour: "2-digit",
+                                          minute: "2-digit",
+                                        })
+                                      ) : (
+                                        <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+                                          <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                          In progress
+                                        </span>
+                                      )}
+                                    </td>
+                                    <td className="px-4 py-3 text-foreground">
+                                      <div className="flex flex-col gap-1 text-xs">
+                                        {group.firstInLocation ? (
+                                          <div className="flex flex-wrap items-center gap-1.5">
+                                            <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                                              First In
+                                            </span>
+                                            <span>📍 {group.firstInLocation}</span>
+                                            <LocationAccuracyBadge
+                                              accuracy={group.firstInAccuracy}
+                                              locationName={group.firstInLocation}
+                                            />
+                                          </div>
+                                        ) : (
+                                          <span className="text-[11px] text-muted-foreground">
+                                            Click to view {group.shifts.length} shift sessions
+                                          </span>
+                                        )}
+                                        {group.lastOutLocation && (
+                                          <div className="flex flex-wrap items-center gap-1.5">
+                                            <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                                              Last Out
+                                            </span>
+                                            <span>📍 {group.lastOutLocation}</span>
+                                            <LocationAccuracyBadge
+                                              accuracy={group.lastOutAccuracy}
+                                              locationName={group.lastOutLocation}
+                                            />
+                                          </div>
+                                        )}
+                                      </div>
+                                    </td>
+                                    <td className="stat-number px-4 py-3 font-bold text-primary whitespace-nowrap">
+                                      {formatHours(group.totalHours)}
+                                      <span className="block text-[10px] font-normal text-muted-foreground">
+                                        Total day
+                                      </span>
+                                    </td>
+                                    <td className="px-4 py-3 text-muted-foreground">
+                                      <span className="text-[11px] font-medium text-primary">
+                                        {isExpanded ? "Hide sessions ▲" : `View ${group.shifts.length} sessions ▼`}
+                                      </span>
+                                    </td>
+                                  </tr>
+                                  {isExpanded &&
+                                    group.shifts.map((s, idx) => (
+                                      <tr
+                                        key={s.id}
+                                        className="bg-muted/20 hover:bg-muted/35 border-l-2 border-l-primary/50"
+                                      >
+                                        <td className="stat-number pl-10 pr-4 py-2.5 text-[11px] font-medium text-muted-foreground whitespace-nowrap">
+                                          Session #{idx + 1}
+                                        </td>
+                                        <td className="stat-number px-4 py-2.5 text-muted-foreground whitespace-nowrap">
+                                          {new Date(s.clockIn).toLocaleTimeString([], {
+                                            hour: "2-digit",
+                                            minute: "2-digit",
+                                          })}
+                                        </td>
+                                        <td className="stat-number px-4 py-2.5 text-muted-foreground whitespace-nowrap">
+                                          {s.clockOut ? (
+                                            new Date(s.clockOut).toLocaleTimeString([], {
+                                              hour: "2-digit",
+                                              minute: "2-digit",
+                                            })
+                                          ) : (
+                                            <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+                                              <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                              In progress
+                                            </span>
+                                          )}
+                                        </td>
+                                        <td className="px-4 py-2.5 text-foreground">
+                                          <div className="flex flex-col gap-1.5 text-xs">
+                                            <div className="flex items-center gap-1.5 font-medium text-foreground">
+                                              <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                                                In
+                                              </span>
+                                              {s.clockInLocationName ? (
+                                                <span className="inline-flex flex-wrap items-center gap-1.5">
+                                                  <span>📍 {s.clockInLocationName}</span>
+                                                  <LocationAccuracyBadge
+                                                    accuracy={s.clockInAccuracy}
+                                                    locationName={s.clockInLocationName}
+                                                  />
+                                                </span>
+                                              ) : (
+                                                <span className="text-[11px] italic text-muted-foreground">Not recorded</span>
+                                              )}
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setEditingShiftLoc({ id: s.id, type: "in", currentLoc: s.clockInLocationName || "" });
+                                                  setNewLocInput(s.clockInLocationName || (data?.profile?.workLocation ? `${data.profile.workLocation}, Tamil Nadu, India` : ""));
+                                                }}
+                                                className="ml-1 text-muted-foreground hover:text-primary transition-colors p-0.5"
+                                                title="Edit Clock-In location"
+                                              >
+                                                <Pencil className="size-3" />
+                                              </button>
+                                            </div>
+                                            {s.clockOut && (
+                                              <div className="flex items-center gap-1.5 font-medium text-foreground">
+                                                <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                                                  Out
+                                                </span>
+                                                {s.clockOutLocationName ? (
+                                                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                                                    <span>📍 {s.clockOutLocationName}</span>
+                                                    <LocationAccuracyBadge
+                                                      accuracy={s.clockOutAccuracy}
+                                                      locationName={s.clockOutLocationName}
+                                                    />
+                                                  </span>
+                                                ) : (
+                                                  <span className="text-[11px] italic text-muted-foreground">Not recorded</span>
+                                                )}
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setEditingShiftLoc({ id: s.id, type: "out", currentLoc: s.clockOutLocationName || "" });
+                                                    setNewLocInput(s.clockOutLocationName || (data?.profile?.workLocation ? `${data.profile.workLocation}, Tamil Nadu, India` : ""));
+                                                  }}
+                                                  className="ml-1 text-muted-foreground hover:text-primary transition-colors p-0.5"
+                                                  title="Edit Clock-Out location"
+                                                >
+                                                  <Pencil className="size-3" />
+                                                </button>
+                                              </div>
+                                            )}
+                                          </div>
+                                        </td>
+                                        <td className="stat-number px-4 py-2.5 font-semibold text-primary whitespace-nowrap">
+                                          {formatHours(s.hours)}
+                                        </td>
+                                        <td className="px-4 py-2.5 text-muted-foreground">
+                                          {s.note || "—"}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                </Fragment>
+                              );
+                            })}
                           </tbody>
                         </table>
                       </div>

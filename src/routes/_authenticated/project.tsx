@@ -303,34 +303,6 @@ function ProjectPage() {
 
         {/* Tab & View Mode Actions */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* List/Grid View Mode Toggle */}
-          <div className="flex items-center rounded-lg border border-border bg-card p-1">
-            <button
-              onClick={() => handleToggleViewMode("grid")}
-              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
-                viewMode === "grid"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              title="Grid View"
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              Grid
-            </button>
-            <button
-              onClick={() => handleToggleViewMode("list")}
-              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
-                viewMode === "list"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              title="List View"
-            >
-              <List className="h-3.5 w-3.5" />
-              List
-            </button>
-          </div>
-
           {/* Action Buttons */}
           {isPrivileged && (
             <button
@@ -430,8 +402,37 @@ function ProjectPage() {
                 />
               </div>
 
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                Showing <strong className="text-foreground">{filteredProjects.length}</strong> of {projectsList.length} projects
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center rounded-lg border border-border bg-card p-1">
+                  <button
+                    onClick={() => handleToggleViewMode("grid")}
+                    className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
+                      viewMode === "grid"
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                    title="Grid View"
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    Grid
+                  </button>
+                  <button
+                    onClick={() => handleToggleViewMode("list")}
+                    className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
+                      viewMode === "list"
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                    title="List View"
+                  >
+                    <List className="h-3.5 w-3.5" />
+                    List
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                  Showing <strong className="text-foreground">{filteredProjects.length}</strong> of {projectsList.length} projects
+                </div>
               </div>
             </div>
           </Panel>
@@ -611,7 +612,6 @@ function ProjectPage() {
                     <tr>
                       <th className="px-4 py-3">Code / Name</th>
                       <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Progress</th>
                       <th className="px-4 py-3">Assigned Team</th>
                       <th className="px-4 py-3">Deadline</th>
                       <th className="px-4 py-3">Logged Hours</th>
@@ -642,17 +642,6 @@ function ProjectPage() {
                           >
                             {project.status}
                           </span>
-                        </td>
-                        <td className="px-4 py-3.5 min-w-[140px]">
-                          <div className="flex items-center gap-2">
-                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                              <div
-                                className="h-full bg-primary"
-                                style={{ width: `${Math.min(100, Math.max(0, project.progress_percent || 0))}%` }}
-                              />
-                            </div>
-                            <span className="font-semibold text-[11px]">{project.progress_percent || 0}%</span>
-                          </div>
                         </td>
                         <td className="px-4 py-3.5">
                           {project.assigned_employees && project.assigned_employees.length > 0 ? (
@@ -843,7 +832,6 @@ function ProjectPage() {
                     <th className="px-4 py-3">Project Name</th>
                     <th className="px-4 py-3">Assigned Team</th>
                     <th className="px-4 py-3">Team Size</th>
-                    <th className="px-4 py-3">Progress %</th>
                     <th className="px-4 py-3">Logged Hours</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Drill Down</th>
@@ -876,7 +864,6 @@ function ProjectPage() {
                         )}
                       </td>
                       <td className="px-4 py-3.5">{proj.assigned_employees?.length || 0} members</td>
-                      <td className="px-4 py-3.5 font-bold text-primary">{proj.progress_percent || 0}%</td>
                       <td className="px-4 py-3.5 font-mono">{formatHours(proj.logged_hours)}</td>
                       <td className="px-4 py-3.5">
                         <span className="rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary">

@@ -482,7 +482,6 @@ function AdminPanel() {
                     <th className="px-4 py-3">Assigned Team</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3">Priority</th>
-                    <th className="px-4 py-3">Progress</th>
                     <th className="px-4 py-3">Logged Hours</th>
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
@@ -532,17 +531,6 @@ function AdminPanel() {
                         >
                           {p.priority}
                         </span>
-                      </td>
-                      <td className="px-4 py-3.5 min-w-[120px]">
-                        <div className="flex items-center gap-2">
-                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                            <div
-                              className="h-full bg-primary"
-                              style={{ width: `${Math.min(100, Math.max(0, p.progress_percent || 0))}%` }}
-                            />
-                          </div>
-                          <span className="font-semibold text-[11px]">{p.progress_percent || 0}%</span>
-                        </div>
                       </td>
                       <td className="px-4 py-3.5 font-mono">{formatHours(p.logged_hours)}</td>
                       <td className="px-4 py-3.5 text-right whitespace-nowrap">

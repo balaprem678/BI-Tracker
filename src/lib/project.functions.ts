@@ -619,6 +619,12 @@ export const updateProjectChecklistItem = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+const updateChecklistItemInput = z.object({
+  id: z.string().optional(),
+  title: z.string().trim().min(1).max(250),
+  isCompleted: z.boolean().optional().default(false),
+});
+
 const updateProjectInput = z.object({
   id: z.string().min(1, "Project ID is required"),
   name: z.string().trim().min(1, "Name is required"),
@@ -630,6 +636,7 @@ const updateProjectInput = z.object({
   deadline: z.string().optional().or(z.literal("")),
   estimatedHours: z.number().min(0).default(0),
   employeeIds: z.array(z.string()).optional(),
+  checklistItems: z.array(updateChecklistItemInput).max(100).optional(),
   assignedSubAdminId: z.string().optional().or(z.literal("")),
 });
 
@@ -704,6 +711,65 @@ export const updateProject = createServerFn({ method: "POST" })
           user_id: empId,
         }));
         await supabase.from("project_assignments").insert(rows);
+      }
+    }
+
+    // Sync checklist items if passed
+    if (data.checklistItems !== undefined) {
+      const { data: existingRows, error: existingErr } = await supabase
+        .from("project_checklist_items")
+        .select("id")
+        .eq("project_id", data.id);
+
+      if (existingErr) {
+        throw new Error(getProjectChecklistErrorMessage(existingErr.message));
+      }
+
+      const incomingIds = new Set(
+        data.checklistItems.map((item) => item.id).filter((id): id is string => Boolean(id)),
+      );
+      const idsToDelete = (existingRows ?? [])
+        .map((r: any) => r.id)
+        .filter((id: string) => !incomingIds.has(id));
+
+      if (idsToDelete.length > 0) {
+        const { error: delErr } = await supabase
+          .from("project_checklist_items")
+          .delete()
+          .in("id", idsToDelete);
+        if (delErr) throw new Error(getProjectChecklistErrorMessage(delErr.message));
+      }
+
+      const newRows: any[] = [];
+      for (let pos = 0; pos < data.checklistItems.length; pos++) {
+        const item = data.checklistItems[pos];
+        if (item.id) {
+          const { error: updErr } = await supabase
+            .from("project_checklist_items")
+            .update({
+              title: item.title,
+              position: pos,
+              is_completed: Boolean(item.isCompleted),
+              updated_at: nowIso,
+            })
+            .eq("id", item.id)
+            .eq("project_id", data.id);
+          if (updErr) throw new Error(getProjectChecklistErrorMessage(updErr.message));
+        } else {
+          newRows.push({
+            project_id: data.id,
+            title: item.title,
+            position: pos,
+            is_completed: Boolean(item.isCompleted),
+            created_at: nowIso,
+            updated_at: nowIso,
+          });
+        }
+      }
+
+      if (newRows.length > 0) {
+        const { error: insErr } = await supabase.from("project_checklist_items").insert(newRows);
+        if (insErr) throw new Error(getProjectChecklistErrorMessage(insErr.message));
       }
     }
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { X, Pencil, Trash2, AlertTriangle, Loader2 } from "lucide-react";
+import { X, Pencil, Trash2, AlertTriangle, Loader2, ListChecks, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { updateProject, deleteProject, type Project, normalizeProjectStatus, normalizeProjectPriority } from "@/lib/project.functions";
 
@@ -32,6 +32,10 @@ export function ProjectEditModal({
   const [deadline, setDeadline] = useState("");
   const [estimatedHours, setEstimatedHours] = useState<number>(0);
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
+  const [checklistItems, setChecklistItems] = useState<
+    { id?: string; title: string; isCompleted: boolean }[]
+  >([]);
+  const [checklistDraft, setChecklistDraft] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
@@ -45,6 +49,14 @@ export function ProjectEditModal({
       setDeadline(project.deadline ? project.deadline.slice(0, 10) : "");
       setEstimatedHours(Number(project.estimated_hours || 0));
       setSelectedEmployeeIds((project.assigned_employees || []).map((e) => e.id));
+      setChecklistItems(
+        (project.checklist_items || []).map((item) => ({
+          id: item.id,
+          title: item.title,
+          isCompleted: Boolean(item.is_completed),
+        })),
+      );
+      setChecklistDraft("");
       setErrorMsg("");
     }
   }, [project, isOpen]);
@@ -97,6 +109,11 @@ export function ProjectEditModal({
       deadline: deadline || undefined,
       estimatedHours: Math.max(0, Number(estimatedHours) || 0),
       employeeIds: selectedEmployeeIds,
+      checklistItems: checklistItems.map((item) => ({
+        id: item.id,
+        title: item.title.trim(),
+        isCompleted: item.isCompleted,
+      })).filter((item) => item.title.length > 0),
     });
   };
 
@@ -286,6 +303,95 @@ export function ProjectEditModal({
               </div>
             </div>
           )}
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                <ListChecks className="size-3.5 text-primary" />
+                Project checklist ({checklistItems.length})
+              </span>
+              {checklistItems.length > 0 && (
+                <span className="text-[11px] text-muted-foreground">
+                  {checklistItems.filter((i) => i.isCompleted).length}/{checklistItems.length} done
+                </span>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                maxLength={250}
+                value={checklistDraft}
+                onChange={(e) => setChecklistDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    const title = checklistDraft.trim();
+                    if (!title || checklistItems.length >= 100) return;
+                    setChecklistItems((prev) => [...prev, { title, isCompleted: false }]);
+                    setChecklistDraft("");
+                  }
+                }}
+                placeholder="Add a project point..."
+                className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2 text-xs focus:ring-1 focus:ring-primary focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const title = checklistDraft.trim();
+                  if (!title || checklistItems.length >= 100) return;
+                  setChecklistItems((prev) => [...prev, { title, isCompleted: false }]);
+                  setChecklistDraft("");
+                }}
+                disabled={!checklistDraft.trim() || checklistItems.length >= 100}
+                className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-secondary disabled:opacity-50"
+              >
+                <Plus className="size-3.5" />
+                Add
+              </button>
+            </div>
+            {checklistItems.length > 0 && (
+              <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-lg border border-input bg-background/50 p-2">
+                {checklistItems.map((item, idx) => (
+                  <li
+                    key={item.id || `new-${idx}`}
+                    className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 hover:bg-secondary/60"
+                  >
+                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={item.isCompleted}
+                        onChange={(e) =>
+                          setChecklistItems((prev) =>
+                            prev.map((c, i) =>
+                              i === idx ? { ...c, isCompleted: e.target.checked } : c,
+                            ),
+                          )
+                        }
+                        className="size-3.5 rounded border-input text-primary focus:ring-primary"
+                      />
+                      <span
+                        className={`break-words text-xs ${
+                          item.isCompleted ? "line-through text-muted-foreground" : "text-foreground"
+                        }`}
+                      >
+                        {item.title}
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setChecklistItems((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      aria-label={`Remove checklist item: ${item.title}`}
+                      className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-secondary hover:text-destructive"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
           <div>
             <label className="block font-semibold text-foreground mb-1">Project Description</label>

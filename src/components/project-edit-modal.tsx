@@ -15,7 +15,7 @@ export function ProjectEditModal({
 }: {
   project: Project | null;
   subAdmins?: { id: string; full_name: string; email?: string | null }[];
-  employees?: { id: string; full_name: string; email?: string | null; staffSection?: string | null }[];
+  employees?: { id: string; full_name: string; email?: string | null; staff_section?: string | null; staffSection?: string | null }[];
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
@@ -289,10 +289,10 @@ export function ProjectEditModal({
               </div>
               <div className="max-h-40 overflow-y-auto rounded-lg border border-input bg-background/50 p-2 space-y-1">
                 {employees
-                  .filter((emp) => teamTab === "all" || (emp.staffSection || "IT Team") === teamTab)
+                  .filter((emp) => teamTab === "all" || (emp.staff_section || emp.staffSection || "IT Team") === teamTab)
                   .map((emp) => {
                     const isChecked = selectedEmployeeIds.includes(emp.id);
-                    const sec = emp.staffSection || "IT Team";
+                    const sec = emp.staff_section || emp.staffSection || "IT Team";
                     return (
                       <label
                         key={emp.id}

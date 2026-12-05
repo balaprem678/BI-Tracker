@@ -328,7 +328,7 @@ function ProjectPage() {
   const employeeTeamMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const e of allEmployeesList) {
-      map.set(e.id, e.staffSection || "IT Team");
+      map.set(e.id, e.staff_section || "IT Team");
     }
     return map;
   }, [allEmployeesList]);
@@ -1344,10 +1344,10 @@ function ProjectPage() {
                     <p className="text-muted-foreground italic text-[11px]">No employees found.</p>
                   ) : (
                     employeeOptions
-                      .filter((emp) => createTeamTab === "all" || (emp.staffSection || "IT Team") === createTeamTab)
+                      .filter((emp) => createTeamTab === "all" || (emp.staff_section || "IT Team") === createTeamTab)
                       .map((emp) => {
                         const isChecked = newProjectSelectedEmployeeIds.includes(emp.id);
-                        const sec = emp.staffSection || "IT Team";
+                        const sec = emp.staff_section || "IT Team";
                         return (
                           <label
                             key={emp.id}
@@ -1518,7 +1518,7 @@ function ProjectPage() {
                     const count =
                       tab === "all"
                         ? employeeOptions.length
-                        : employeeOptions.filter((e) => (e.staffSection || "IT Team") === tab).length;
+                        : employeeOptions.filter((e) => (e.staff_section || "IT Team") === tab).length;
                     return (
                       <button
                         key={tab}
@@ -1558,7 +1558,7 @@ function ProjectPage() {
                 employeeOptions
                   .filter((emp) => {
                     const matchesTeam =
-                      assignTeamTab === "all" || (emp.staffSection || "IT Team") === assignTeamTab;
+                      assignTeamTab === "all" || (emp.staff_section || "IT Team") === assignTeamTab;
                     const q = assignSearch.toLowerCase().trim();
                     const matchesSearch =
                       !q ||
@@ -1568,7 +1568,7 @@ function ProjectPage() {
                   })
                   .map((emp) => {
                     const isChecked = selectedEmployeeIds.includes(emp.id);
-                    const sec = emp.staffSection || "IT Team";
+                    const sec = emp.staff_section || "IT Team";
                     return (
                       <label
                         key={emp.id}

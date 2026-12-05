@@ -431,8 +431,7 @@ function BiStaffPage() {
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-muted/50 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   <tr>
-                    <th className="px-4 py-3">Member</th>
-                    <th className="px-4 py-3">Role</th>
+                    <th className="px-4 py-3">Member & Role</th>
                     <th className="px-4 py-3">Department</th>
                     <th className="px-4 py-3">Attendance</th>
                     <th className="px-4 py-3">Project Access</th>
@@ -459,26 +458,25 @@ function BiStaffPage() {
                               </div>
                             )}
                           </div>
-                          <div>
-                            <p className="font-medium text-foreground">{m.fullName}</p>
-                            <p className="text-xs text-muted-foreground">{m.email || "No email"}</p>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="font-medium text-foreground truncate">{m.fullName}</p>
+                              <span
+                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                  m.role === "admin"
+                                    ? "bg-purple-500/10 text-purple-600 dark:text-purple-400"
+                                    : m.role === "sub_admin"
+                                      ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                                      : "bg-secondary text-secondary-foreground"
+                                }`}
+                              >
+                                {(m.role === "admin" || m.role === "sub_admin") && <Shield className="size-2.5" />}
+                                {m.role === "admin" ? "Admin" : m.role === "sub_admin" ? "Sub-Admin" : "Employee"}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-xs text-muted-foreground truncate">{m.email || "No email"}</p>
                           </div>
                         </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                            m.role === "admin"
-                              ? "bg-purple-500/10 text-purple-600 dark:text-purple-400"
-                              : m.role === "sub_admin"
-                                ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
-                                : "bg-secondary text-secondary-foreground"
-                          }`}
-                        >
-                          {m.role === "admin" && <Shield className="size-3" />}
-                          {m.role === "sub_admin" && <Shield className="size-3" />}
-                          {m.role === "admin" ? "Admin" : m.role === "sub_admin" ? "Sub-Admin" : "Employee"}
-                        </span>
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
                         {m.department || "General"}

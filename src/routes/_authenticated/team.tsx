@@ -435,7 +435,6 @@ function TeamPage() {
                   <thead className="border-b border-border bg-secondary/40 text-xs uppercase tracking-[0.14em] text-muted-foreground">
                     <tr>
                       <th className="px-4 py-3.5">Employee Name & Email</th>
-                      <th className="px-4 py-3.5">Role</th>
                       <th className="px-4 py-3.5">Job Title & Dept</th>
                       <th className="px-4 py-3.5">Live Shift</th>
                       <th className="px-4 py-3.5">Project Access</th>
@@ -469,28 +468,26 @@ function TeamPage() {
                               )}
                             </div>
                             <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex flex-wrap items-center gap-1.5">
                                 <p className="font-semibold text-foreground truncate">{member.fullName}</p>
                                 {member.employeeId && (
                                   <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-mono font-medium text-muted-foreground">
                                     {member.employeeId}
                                   </span>
                                 )}
+                                <RoleBadge role={member.role} />
                               </div>
-                              <p className="text-xs text-muted-foreground truncate">{member.email || "No email"}</p>
+                              <p className="mt-0.5 text-xs text-muted-foreground truncate">{member.email || "No email"}</p>
                             </div>
                           </div>
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <RoleBadge role={member.role} />
                         </td>
                         <td className="px-4 py-3.5">
                           <p className="font-medium text-foreground">{member.jobTitle || "—"}</p>
                           <p className="text-xs text-muted-foreground">{member.department || "—"}</p>
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3.5 whitespace-nowrap">
                           {member.isClockedIn ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
                               <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
                               Clocked In
                               {member.currentShiftClockIn && (
@@ -505,9 +502,9 @@ function TeamPage() {
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+                        <td className="px-4 py-3.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                           {member.role === "admin" || member.role === "sub_admin" ? (
-                            <span className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                            <span className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary whitespace-nowrap">
                               <Shield className="size-3" /> Full (Role)
                             </span>
                           ) : (
@@ -557,13 +554,13 @@ function TeamPage() {
                             {member.isActive ? "Active" : "Disabled"}
                           </button>
                         </td>
-                        <td className="px-4 py-3.5 text-right">
+                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-2">
                             <Link
                               to="/admin/employee/$id"
                               params={{ id: member.id }}
                               onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-secondary hover:text-primary hover:border-primary/40"
+                              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-secondary hover:text-primary hover:border-primary/40 whitespace-nowrap"
                               title="Edit employee account details"
                             >
                               <UserCog className="size-3.5" /> Edit Account
@@ -573,7 +570,7 @@ function TeamPage() {
                                 e.stopPropagation();
                                 setSelectedEmployeeId(member.id);
                               }}
-                              className="inline-flex items-center gap-1 rounded-md bg-primary/10 border border-primary/20 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+                              className="inline-flex items-center gap-1 rounded-md bg-primary/10 border border-primary/20 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground whitespace-nowrap"
                             >
                               View All Data <ExternalLink className="size-3" />
                             </button>

@@ -277,9 +277,8 @@ export function ProjectEditModal({
                   return (
                     <label
                       key={emp.id}
-                      className={`flex items-center justify-between rounded-md px-2.5 py-1.5 cursor-pointer text-xs transition-colors ${
-                        isChecked ? "bg-primary/10 text-primary font-medium" : "hover:bg-secondary text-foreground"
-                      }`}
+                      className={`flex items-center justify-between rounded-md px-2.5 py-1.5 cursor-pointer text-xs transition-colors ${isChecked ? "bg-primary/10 text-primary font-medium" : "hover:bg-secondary text-foreground"
+                        }`}
                     >
                       <div className="flex items-center gap-2 truncate">
                         <span>{emp.full_name}</span>
@@ -370,9 +369,8 @@ export function ProjectEditModal({
                         className="size-3.5 rounded border-input text-primary focus:ring-primary"
                       />
                       <span
-                        className={`break-words text-xs ${
-                          item.isCompleted ? "line-through text-muted-foreground" : "text-foreground"
-                        }`}
+                        className={`break-words text-xs ${item.isCompleted ? "line-through text-muted-foreground" : "text-foreground"
+                          }`}
                       >
                         {item.title}
                       </span>

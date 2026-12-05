@@ -15,7 +15,7 @@ export function ProjectEditModal({
 }: {
   project: Project | null;
   subAdmins?: { id: string; full_name: string; email?: string | null }[];
-  employees?: { id: string; full_name: string; email?: string | null }[];
+  employees?: { id: string; full_name: string; email?: string | null; staffSection?: string | null }[];
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
@@ -32,6 +32,7 @@ export function ProjectEditModal({
   const [deadline, setDeadline] = useState("");
   const [estimatedHours, setEstimatedHours] = useState<number>(0);
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
+  const [teamTab, setTeamTab] = useState<"all" | "IT Team" | "BI Staff">("all");
   const [checklistItems, setChecklistItems] = useState<
     { id?: string; title: string; isCompleted: boolean }[]
   >([]);
@@ -265,40 +266,67 @@ export function ProjectEditModal({
 
           {employees && employees.length > 0 && (
             <div>
-              <div className="flex items-center justify-between mb-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                 <label className="font-semibold text-foreground">
                   Assigned Team Employees ({selectedEmployeeIds.length})
                 </label>
-                <span className="text-[11px] text-muted-foreground">Admin direct assignment</span>
+                <div className="inline-flex items-center rounded-md border border-border bg-background p-0.5 text-[10px]">
+                  {(["all", "IT Team", "BI Staff"] as const).map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setTeamTab(tab)}
+                      className={`rounded px-2 py-0.5 font-semibold transition-colors ${
+                        teamTab === tab
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {tab === "all" ? "All" : tab}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div className="max-h-40 overflow-y-auto rounded-lg border border-input bg-background/50 p-2 space-y-1">
-                {employees.map((emp) => {
-                  const isChecked = selectedEmployeeIds.includes(emp.id);
-                  return (
-                    <label
-                      key={emp.id}
-                      className={`flex items-center justify-between rounded-md px-2.5 py-1.5 cursor-pointer text-xs transition-colors ${isChecked ? "bg-primary/10 text-primary font-medium" : "hover:bg-secondary text-foreground"
-                        }`}
-                    >
-                      <div className="flex items-center gap-2 truncate">
-                        <span>{emp.full_name}</span>
-                        {emp.email && <span className="text-[10px] text-muted-foreground truncate">({emp.email})</span>}
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedEmployeeIds((prev) => [...prev, emp.id]);
-                          } else {
-                            setSelectedEmployeeIds((prev) => prev.filter((id) => id !== emp.id));
-                          }
-                        }}
-                        className="rounded border-input text-primary focus:ring-primary size-3.5"
-                      />
-                    </label>
-                  );
-                })}
+                {employees
+                  .filter((emp) => teamTab === "all" || (emp.staffSection || "IT Team") === teamTab)
+                  .map((emp) => {
+                    const isChecked = selectedEmployeeIds.includes(emp.id);
+                    const sec = emp.staffSection || "IT Team";
+                    return (
+                      <label
+                        key={emp.id}
+                        className={`flex items-center justify-between rounded-md px-2.5 py-1.5 cursor-pointer text-xs transition-colors ${isChecked ? "bg-primary/10 text-primary font-medium" : "hover:bg-secondary text-foreground"
+                          }`}
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <span>{emp.full_name}</span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
+                              sec === "BI Staff"
+                                ? "bg-violet-500/15 text-violet-400"
+                                : "bg-sky-500/15 text-sky-400"
+                            }`}
+                          >
+                            {sec}
+                          </span>
+                          {emp.email && <span className="text-[10px] text-muted-foreground truncate">({emp.email})</span>}
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedEmployeeIds((prev) => [...prev, emp.id]);
+                            } else {
+                              setSelectedEmployeeIds((prev) => prev.filter((id) => id !== emp.id));
+                            }
+                          }}
+                          className="rounded border-input text-primary focus:ring-primary size-3.5"
+                        />
+                      </label>
+                    );
+                  })}
               </div>
             </div>
           )}

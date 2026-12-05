@@ -21,6 +21,7 @@ import {
   Users,
   Pencil,
   Trash2,
+  ArrowUpDown,
 } from "lucide-react";
 import { AppShell, Panel, Stat } from "@/components/app-shell";
 import { ProjectEditModal, ProjectDeleteModal } from "@/components/project-edit-modal";
@@ -95,12 +96,24 @@ function ProjectPage() {
     return "grid";
   });
 
-  // Filter States
+  // Filter & Sort States
   const [startDate, setStartDate] = useState(weekAgo);
   const [endDate, setEndDate] = useState(today);
   const [selectedProjectId, setSelectedProjectId] = useState<string>("all");
   const [selectedStaffSection, setSelectedStaffSection] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [priorityFilter, setPriorityFilter] = useState<string>("all");
+  const [teamFilter, setTeamFilter] = useState<"all" | "IT Team" | "BI Staff">("all");
+  const [sortField, setSortField] = useState<"name" | "status" | "deadline" | "logged_hours" | "priority">("name");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+
+  // Monitoring Table Filter & Sort States
+  const [lineageSearch, setLineageSearch] = useState("");
+  const [lineageStatusFilter, setLineageStatusFilter] = useState<string>("all");
+  const [lineageTeamFilter, setLineageTeamFilter] = useState<"all" | "IT Team" | "BI Staff">("all");
+  const [lineageSortField, setLineageSortField] = useState<"name" | "team_size" | "logged_hours" | "status">("logged_hours");
+  const [lineageSortDir, setLineageSortDir] = useState<"asc" | "desc">("desc");
 
   // Modals & Drawers
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -127,6 +140,9 @@ function ProjectPage() {
 
   // Assign Team State
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
+  const [assignTeamTab, setAssignTeamTab] = useState<"all" | "IT Team" | "BI Staff">("all");
+  const [assignSearch, setAssignSearch] = useState("");
+  const [createTeamTab, setCreateTeamTab] = useState<"all" | "IT Team" | "BI Staff">("all");
 
   // Update Progress State
   const [updateStatus, setUpdateStatus] = useState<"Not Started" | "In Progress" | "Completed" | "Delayed">("In Progress");
@@ -260,18 +276,112 @@ function ProjectPage() {
     },
   });
 
-  // Filter Projects by Search
+  // Filter & Sort Projects
   const filteredProjects = useMemo(() => {
-    if (!searchQuery.trim()) return projectsList;
-    const q = searchQuery.toLowerCase();
-    return projectsList.filter(
-      (p) =>
+    const priorityRank: Record<string, number> = { Urgent: 4, High: 3, Medium: 2, Low: 1 };
+    const q = searchQuery.toLowerCase().trim();
+
+    const filtered = projectsList.filter((p) => {
+      const matchesSearch =
+        !q ||
         p.name.toLowerCase().includes(q) ||
         (p.code && p.code.toLowerCase().includes(q)) ||
         (p.description && p.description.toLowerCase().includes(q)) ||
-        (p.assigned_employees && p.assigned_employees.some((e) => e.full_name.toLowerCase().includes(q))),
-    );
-  }, [projectsList, searchQuery]);
+        (p.assigned_employees && p.assigned_employees.some((e) => e.full_name.toLowerCase().includes(q)));
+
+      const matchesStatus = statusFilter === "all" || p.status === statusFilter;
+      const matchesPriority = priorityFilter === "all" || p.priority === priorityFilter;
+      const matchesTeam =
+        teamFilter === "all" ||
+        (p.assigned_employees &&
+          p.assigned_employees.some((e) => (e.staff_section || "IT Team") === teamFilter));
+
+      return matchesSearch && matchesStatus && matchesPriority && matchesTeam;
+    });
+
+    return [...filtered].sort((a, b) => {
+      let cmp = 0;
+      if (sortField === "name") {
+        cmp = a.name.localeCompare(b.name);
+      } else if (sortField === "status") {
+        cmp = String(a.status).localeCompare(String(b.status));
+      } else if (sortField === "deadline") {
+        cmp = (a.deadline || "9999-12-31").localeCompare(b.deadline || "9999-12-31");
+      } else if (sortField === "logged_hours") {
+        cmp = (a.logged_hours || 0) - (b.logged_hours || 0);
+      } else if (sortField === "priority") {
+        cmp = (priorityRank[a.priority] || 0) - (priorityRank[b.priority] || 0);
+      }
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+  }, [projectsList, searchQuery, statusFilter, priorityFilter, teamFilter, sortField, sortDir]);
+
+  const toggleProjectSort = (field: "name" | "status" | "deadline" | "logged_hours" | "priority") => {
+    if (sortField === field) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortField(field);
+      setSortDir(field === "logged_hours" || field === "priority" ? "desc" : "asc");
+    }
+  };
+
+  const employeeTeamMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const e of allEmployeesList) {
+      map.set(e.id, e.staffSection || "IT Team");
+    }
+    return map;
+  }, [allEmployeesList]);
+
+  const filteredLineageProjects = useMemo(() => {
+    const list = adminMonitoringData?.allProjects || [];
+    const q = lineageSearch.toLowerCase().trim();
+    const filtered = list.filter((proj: any) => {
+      const matchesSearch =
+        !q ||
+        String(proj.name || "").toLowerCase().includes(q) ||
+        String(proj.code || "").toLowerCase().includes(q) ||
+        (proj.assigned_employees || []).some((e: any) => String(e.full_name || "").toLowerCase().includes(q));
+      const matchesStatus = lineageStatusFilter === "all" || proj.status === lineageStatusFilter;
+      const matchesTeam =
+        lineageTeamFilter === "all" ||
+        (proj.assigned_employees || []).some(
+          (e: any) => (e.staff_section || employeeTeamMap.get(e.id) || "IT Team") === lineageTeamFilter,
+        );
+      return matchesSearch && matchesStatus && matchesTeam;
+    });
+
+    return [...filtered].sort((a: any, b: any) => {
+      let cmp = 0;
+      if (lineageSortField === "name") {
+        cmp = String(a.name || "").localeCompare(String(b.name || ""));
+      } else if (lineageSortField === "team_size") {
+        cmp = (a.assigned_employees?.length || 0) - (b.assigned_employees?.length || 0);
+      } else if (lineageSortField === "logged_hours") {
+        cmp = (a.logged_hours || 0) - (b.logged_hours || 0);
+      } else if (lineageSortField === "status") {
+        cmp = String(a.status || "").localeCompare(String(b.status || ""));
+      }
+      return lineageSortDir === "asc" ? cmp : -cmp;
+    });
+  }, [
+    adminMonitoringData,
+    lineageSearch,
+    lineageStatusFilter,
+    lineageTeamFilter,
+    lineageSortField,
+    lineageSortDir,
+    employeeTeamMap,
+  ]);
+
+  const toggleLineageSort = (field: "name" | "team_size" | "logged_hours" | "status") => {
+    if (lineageSortField === field) {
+      setLineageSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setLineageSortField(field);
+      setLineageSortDir(field === "logged_hours" || field === "team_size" ? "desc" : "asc");
+    }
+  };
 
   if (!session) {
     return (
@@ -390,48 +500,120 @@ function ProjectPage() {
 
           {/* Search & Filter Toolbar */}
           <Panel title="Filter & Search Projects">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="relative flex-1 min-w-[240px]">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  type="text"
-                  placeholder="Search projects by name, code, description, or assigned team..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full rounded-lg border border-input bg-background pl-9 pr-4 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center rounded-lg border border-border bg-card p-1">
-                  <button
-                    onClick={() => handleToggleViewMode("grid")}
-                    className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
-                      viewMode === "grid"
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                    title="Grid View"
-                  >
-                    <LayoutGrid className="h-3.5 w-3.5" />
-                    Grid
-                  </button>
-                  <button
-                    onClick={() => handleToggleViewMode("list")}
-                    className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
-                      viewMode === "list"
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                    title="List View"
-                  >
-                    <List className="h-3.5 w-3.5" />
-                    List
-                  </button>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="relative flex-1 min-w-[240px]">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="text"
+                    placeholder="Search projects by name, code, description, or assigned team..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full rounded-lg border border-input bg-background pl-9 pr-4 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
                 </div>
 
-                <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                  Showing <strong className="text-foreground">{filteredProjects.length}</strong> of {projectsList.length} projects
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex items-center rounded-lg border border-border bg-card p-1">
+                    <button
+                      onClick={() => handleToggleViewMode("grid")}
+                      className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
+                        viewMode === "grid"
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                      title="Grid View"
+                    >
+                      <LayoutGrid className="h-3.5 w-3.5" />
+                      Grid
+                    </button>
+                    <button
+                      onClick={() => handleToggleViewMode("list")}
+                      className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
+                        viewMode === "list"
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                      title="List View"
+                    >
+                      <List className="h-3.5 w-3.5" />
+                      List
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                    Showing <strong className="text-foreground">{filteredProjects.length}</strong> of {projectsList.length} projects
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1 border-t border-border/50">
+                {/* Team Filter Toggle */}
+                <div className="inline-flex items-center rounded-lg border border-border bg-background p-0.5 text-xs">
+                  {(["all", "IT Team", "BI Staff"] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setTeamFilter(t)}
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        teamFilter === t
+                          ? "bg-primary text-primary-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {t === "all" ? "All Teams" : t}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Status Filter */}
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="Not Started">Not Started</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Delayed">Delayed</option>
+                </select>
+
+                {/* Priority Filter */}
+                <select
+                  value={priorityFilter}
+                  onChange={(e) => setPriorityFilter(e.target.value)}
+                  className="rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="all">All Priorities</option>
+                  <option value="Urgent">Urgent</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+
+                {/* Sort Selector */}
+                <div className="ml-auto flex items-center gap-1.5 text-xs">
+                  <span className="text-[11px] text-muted-foreground">Sort:</span>
+                  <select
+                    value={sortField}
+                    onChange={(e) => setSortField(e.target.value as any)}
+                    className="rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="name">Name</option>
+                    <option value="status">Status</option>
+                    <option value="priority">Priority</option>
+                    <option value="logged_hours">Logged Hours</option>
+                    <option value="deadline">Deadline</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
+                    className="rounded-lg border border-input bg-background px-2 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
+                    title="Toggle sort direction"
+                  >
+                    {sortDir === "asc" ? "↑ Asc" : "↓ Desc"}
+                  </button>
                 </div>
               </div>
             </div>
@@ -531,19 +713,33 @@ function ProjectPage() {
                       </div>
                     </div>
 
-                    {/* Assigned Employees tags */}
+                    {/* Assigned Employees tags with work status */}
                     {project.assigned_employees && project.assigned_employees.length > 0 && (
-                      <div className="mt-2.5 flex flex-wrap gap-1">
-                        {project.assigned_employees.slice(0, 3).map((emp) => (
-                          <span key={emp.id} className="rounded bg-secondary/80 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                            {emp.full_name}
-                          </span>
-                        ))}
-                        {project.assigned_employees.length > 3 && (
-                          <span className="text-[10px] text-muted-foreground self-center">
-                            +{project.assigned_employees.length - 3} more
-                          </span>
-                        )}
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {project.assigned_employees.map((emp) => {
+                          const ws = emp.work_status || "Not Started";
+                          const badgeClass =
+                            ws === "Working" || ws === "In Progress"
+                              ? "bg-emerald-500/15 text-emerald-500"
+                              : ws === "Paused"
+                                ? "bg-amber-500/15 text-amber-500"
+                                : ws === "Completed"
+                                  ? "bg-sky-500/15 text-sky-400"
+                                  : ws === "Blocked" || ws === "On Hold"
+                                    ? "bg-rose-500/15 text-rose-400"
+                                    : "bg-muted text-muted-foreground";
+                          return (
+                            <span
+                              key={emp.id}
+                              className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-secondary/70 px-2 py-0.5 text-[10px] font-medium text-foreground"
+                            >
+                              <span>{emp.full_name}</span>
+                              <span className={`rounded px-1 py-0.2 text-[9px] font-semibold ${badgeClass}`}>
+                                {ws}
+                              </span>
+                            </span>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
@@ -610,12 +806,52 @@ function ProjectPage() {
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-border bg-muted/40 font-semibold text-muted-foreground">
                     <tr>
-                      <th className="px-4 py-3">Code / Name</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Assigned Team</th>
-                      <th className="px-4 py-3">Deadline</th>
-                      <th className="px-4 py-3">Logged Hours</th>
-                      <th className="px-4 py-3">Priority</th>
+                      <th
+                        onClick={() => toggleProjectSort("name")}
+                        className="px-4 py-3 cursor-pointer select-none hover:text-foreground"
+                      >
+                        <span className="inline-flex items-center gap-1">
+                          Code / Name
+                          <ArrowUpDown className="size-3" />
+                        </span>
+                      </th>
+                      <th
+                        onClick={() => toggleProjectSort("status")}
+                        className="px-4 py-3 cursor-pointer select-none hover:text-foreground"
+                      >
+                        <span className="inline-flex items-center gap-1">
+                          Status
+                          <ArrowUpDown className="size-3" />
+                        </span>
+                      </th>
+                      <th className="px-4 py-3">Assigned Team & Work Status</th>
+                      <th
+                        onClick={() => toggleProjectSort("deadline")}
+                        className="px-4 py-3 cursor-pointer select-none hover:text-foreground"
+                      >
+                        <span className="inline-flex items-center gap-1">
+                          Deadline
+                          <ArrowUpDown className="size-3" />
+                        </span>
+                      </th>
+                      <th
+                        onClick={() => toggleProjectSort("logged_hours")}
+                        className="px-4 py-3 cursor-pointer select-none hover:text-foreground"
+                      >
+                        <span className="inline-flex items-center gap-1">
+                          Logged Hours
+                          <ArrowUpDown className="size-3" />
+                        </span>
+                      </th>
+                      <th
+                        onClick={() => toggleProjectSort("priority")}
+                        className="px-4 py-3 cursor-pointer select-none hover:text-foreground"
+                      >
+                        <span className="inline-flex items-center gap-1">
+                          Priority
+                          <ArrowUpDown className="size-3" />
+                        </span>
+                      </th>
                       <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -645,17 +881,31 @@ function ProjectPage() {
                         </td>
                         <td className="px-4 py-3.5">
                           {project.assigned_employees && project.assigned_employees.length > 0 ? (
-                            <div className="flex flex-wrap gap-1 max-w-[200px]">
-                              {project.assigned_employees.slice(0, 2).map((emp) => (
-                                <span key={emp.id} className="inline-block rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-foreground">
-                                  {emp.full_name}
-                                </span>
-                              ))}
-                              {project.assigned_employees.length > 2 && (
-                                <span className="text-[10px] text-muted-foreground font-medium self-center">
-                                  +{project.assigned_employees.length - 2} more
-                                </span>
-                              )}
+                            <div className="flex flex-wrap gap-1.5 max-w-[300px]">
+                              {project.assigned_employees.map((emp) => {
+                                const ws = emp.work_status || "Not Started";
+                                const badgeClass =
+                                  ws === "Working" || ws === "In Progress"
+                                    ? "bg-emerald-500/15 text-emerald-500"
+                                    : ws === "Paused"
+                                      ? "bg-amber-500/15 text-amber-500"
+                                      : ws === "Completed"
+                                        ? "bg-sky-500/15 text-sky-400"
+                                        : ws === "Blocked" || ws === "On Hold"
+                                          ? "bg-rose-500/15 text-rose-400"
+                                          : "bg-muted text-muted-foreground";
+                                return (
+                                  <span
+                                    key={emp.id}
+                                    className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-secondary px-2 py-0.5 text-[10px] font-medium text-foreground"
+                                  >
+                                    <span>{emp.full_name}</span>
+                                    <span className={`rounded px-1 py-0.2 text-[9px] font-semibold ${badgeClass}`}>
+                                      {ws}
+                                    </span>
+                                  </span>
+                                );
+                              })}
                             </div>
                           ) : (
                             <span className="text-muted-foreground italic text-[11px]">Unassigned</span>
@@ -825,20 +1075,91 @@ function ProjectPage() {
             title="System Projects Lineage & History"
             hint="Click any project row to inspect its full assignment chain, logged sessions, and progress metrics."
           >
+            <div className="mt-3 flex flex-wrap items-center gap-2.5">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="text"
+                  placeholder="Search lineage table by project, code, or member..."
+                  value={lineageSearch}
+                  onChange={(e) => setLineageSearch(e.target.value)}
+                  className="w-full rounded-lg border border-input bg-background pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <div className="inline-flex items-center rounded-lg border border-border bg-background p-0.5">
+                {(["all", "IT Team", "BI Staff"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setLineageTeamFilter(t)}
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      lineageTeamFilter === t
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {t === "all" ? "All Teams" : t}
+                  </button>
+                ))}
+              </div>
+              <select
+                value={lineageStatusFilter}
+                onChange={(e) => setLineageStatusFilter(e.target.value)}
+                className="rounded-lg border border-input bg-background px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value="all">All Statuses</option>
+                <option value="Not Started">Not Started</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+                <option value="Delayed">Delayed</option>
+              </select>
+            </div>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-border bg-muted/40 font-semibold text-muted-foreground">
                   <tr>
-                    <th className="px-4 py-3">Project Name</th>
+                    <th
+                      onClick={() => toggleLineageSort("name")}
+                      className="px-4 py-3 cursor-pointer select-none hover:text-foreground"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        Project Name
+                        <ArrowUpDown className="size-3" />
+                      </span>
+                    </th>
                     <th className="px-4 py-3">Assigned Team</th>
-                    <th className="px-4 py-3">Team Size</th>
-                    <th className="px-4 py-3">Logged Hours</th>
-                    <th className="px-4 py-3">Status</th>
+                    <th
+                      onClick={() => toggleLineageSort("team_size")}
+                      className="px-4 py-3 cursor-pointer select-none hover:text-foreground"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        Team Size
+                        <ArrowUpDown className="size-3" />
+                      </span>
+                    </th>
+                    <th
+                      onClick={() => toggleLineageSort("logged_hours")}
+                      className="px-4 py-3 cursor-pointer select-none hover:text-foreground"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        Logged Hours
+                        <ArrowUpDown className="size-3" />
+                      </span>
+                    </th>
+                    <th
+                      onClick={() => toggleLineageSort("status")}
+                      className="px-4 py-3 cursor-pointer select-none hover:text-foreground"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        Status
+                        <ArrowUpDown className="size-3" />
+                      </span>
+                    </th>
                     <th className="px-4 py-3 text-right">Drill Down</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/50">
-                  {(adminMonitoringData?.allProjects || []).map((proj: any) => (
+                  {filteredLineageProjects.map((proj: any) => (
                     <tr
                       key={proj.id}
                       onClick={() => setDrillDownProject(proj)}
@@ -997,41 +1318,71 @@ function ProjectPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-foreground mb-1">
-                  Assign Team Members ({newProjectSelectedEmployeeIds.length} selected)
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <label className="font-semibold text-foreground">
+                    Assign Team Members ({newProjectSelectedEmployeeIds.length} selected)
+                  </label>
+                  <div className="inline-flex items-center rounded-md border border-border bg-background p-0.5 text-[10px]">
+                    {(["all", "IT Team", "BI Staff"] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setCreateTeamTab(tab)}
+                        className={`rounded px-2 py-0.5 font-semibold transition-colors ${
+                          createTeamTab === tab
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {tab === "all" ? "All" : tab}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="max-h-40 overflow-y-auto space-y-1.5 rounded-lg border border-input p-2 bg-background">
                   {employeeOptions.length === 0 ? (
                     <p className="text-muted-foreground italic text-[11px]">No employees found.</p>
                   ) : (
-                    employeeOptions.map((emp) => {
-                      const isChecked = newProjectSelectedEmployeeIds.includes(emp.id);
-                      return (
-                        <label
-                          key={emp.id}
-                          className={`flex items-center justify-between rounded-md p-2 cursor-pointer transition-colors text-xs ${
-                            isChecked ? "bg-primary/10 border border-primary/30" : "hover:bg-muted/50 border border-transparent"
-                          }`}
-                        >
-                          <div>
-                            <span className="font-semibold text-foreground">{emp.full_name}</span>
-                            {emp.email && <span className="text-[11px] text-muted-foreground ml-1.5">({emp.email})</span>}
-                          </div>
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setNewProjectSelectedEmployeeIds([...newProjectSelectedEmployeeIds, emp.id]);
-                              } else {
-                                setNewProjectSelectedEmployeeIds(newProjectSelectedEmployeeIds.filter((id) => id !== emp.id));
-                              }
-                            }}
-                            className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
-                          />
-                        </label>
-                      );
-                    })
+                    employeeOptions
+                      .filter((emp) => createTeamTab === "all" || (emp.staffSection || "IT Team") === createTeamTab)
+                      .map((emp) => {
+                        const isChecked = newProjectSelectedEmployeeIds.includes(emp.id);
+                        const sec = emp.staffSection || "IT Team";
+                        return (
+                          <label
+                            key={emp.id}
+                            className={`flex items-center justify-between rounded-md p-2 cursor-pointer transition-colors text-xs ${
+                              isChecked ? "bg-primary/10 border border-primary/30" : "hover:bg-muted/50 border border-transparent"
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-semibold text-foreground">{emp.full_name}</span>
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
+                                  sec === "BI Staff"
+                                    ? "bg-violet-500/15 text-violet-400"
+                                    : "bg-sky-500/15 text-sky-400"
+                                }`}
+                              >
+                                {sec}
+                              </span>
+                              {emp.email && <span className="text-[11px] text-muted-foreground">({emp.email})</span>}
+                            </div>
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setNewProjectSelectedEmployeeIds([...newProjectSelectedEmployeeIds, emp.id]);
+                                } else {
+                                  setNewProjectSelectedEmployeeIds(newProjectSelectedEmployeeIds.filter((id) => id !== emp.id));
+                                }
+                              }}
+                              className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
+                            />
+                          </label>
+                        );
+                      })
                   )}
                 </div>
               </div>
@@ -1159,38 +1510,102 @@ function ProjectPage() {
               </button>
             </div>
 
+            {/* Team Toggle & Search */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center rounded-lg border border-border bg-background p-0.5 text-xs">
+                  {(["all", "IT Team", "BI Staff"] as const).map((tab) => {
+                    const count =
+                      tab === "all"
+                        ? employeeOptions.length
+                        : employeeOptions.filter((e) => (e.staffSection || "IT Team") === tab).length;
+                    return (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setAssignTeamTab(tab)}
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                          assignTeamTab === tab
+                            ? "bg-primary text-primary-foreground shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {tab === "all" ? `All (${count})` : `${tab} (${count})`}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="text-[11px] font-medium text-muted-foreground">
+                  {selectedEmployeeIds.length} selected
+                </span>
+              </div>
+              <div className="relative">
+                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="text"
+                  placeholder="Search member by name or email..."
+                  value={assignSearch}
+                  onChange={(e) => setAssignSearch(e.target.value)}
+                  className="w-full rounded-lg border border-input bg-background pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+            </div>
+
             <div className="max-h-60 overflow-y-auto space-y-2 pr-1 text-xs">
               {employeeOptions.length === 0 ? (
                 <p className="text-muted-foreground italic">No employees found.</p>
               ) : (
-                employeeOptions.map((emp) => {
-                  const isChecked = selectedEmployeeIds.includes(emp.id);
-                  return (
-                    <label
-                      key={emp.id}
-                      className={`flex items-center justify-between rounded-lg border p-3 cursor-pointer transition-colors ${
-                        isChecked ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"
-                      }`}
-                    >
-                      <div>
-                        <div className="font-bold text-foreground">{emp.full_name}</div>
-                        <div className="text-[11px] text-muted-foreground">{emp.email}</div>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedEmployeeIds([...selectedEmployeeIds, emp.id]);
-                          } else {
-                            setSelectedEmployeeIds(selectedEmployeeIds.filter((id) => id !== emp.id));
-                          }
-                        }}
-                        className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
-                      />
-                    </label>
-                  );
-                })
+                employeeOptions
+                  .filter((emp) => {
+                    const matchesTeam =
+                      assignTeamTab === "all" || (emp.staffSection || "IT Team") === assignTeamTab;
+                    const q = assignSearch.toLowerCase().trim();
+                    const matchesSearch =
+                      !q ||
+                      emp.full_name.toLowerCase().includes(q) ||
+                      (emp.email && emp.email.toLowerCase().includes(q));
+                    return matchesTeam && matchesSearch;
+                  })
+                  .map((emp) => {
+                    const isChecked = selectedEmployeeIds.includes(emp.id);
+                    const sec = emp.staffSection || "IT Team";
+                    return (
+                      <label
+                        key={emp.id}
+                        className={`flex items-center justify-between rounded-lg border p-3 cursor-pointer transition-colors ${
+                          isChecked ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"
+                        }`}
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-bold text-foreground">{emp.full_name}</span>
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
+                                sec === "BI Staff"
+                                  ? "bg-violet-500/15 text-violet-400"
+                                  : "bg-sky-500/15 text-sky-400"
+                              }`}
+                            >
+                              {sec}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-muted-foreground truncate">{emp.email}</div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedEmployeeIds([...selectedEmployeeIds, emp.id]);
+                            } else {
+                              setSelectedEmployeeIds(selectedEmployeeIds.filter((id) => id !== emp.id));
+                            }
+                          }}
+                          className="h-4 w-4 rounded border-input text-primary focus:ring-primary shrink-0"
+                        />
+                      </label>
+                    );
+                  })
               )}
             </div>
 

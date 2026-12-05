@@ -19,7 +19,13 @@ export type Project = {
   updated_at: string;
   sub_admin_name?: string | null;
   assigned_members_count?: number;
-  assigned_employees?: { id: string; full_name: string; email: string }[];
+  assigned_employees?: {
+    id: string;
+    full_name: string;
+    email: string;
+    staff_section?: string | null;
+    work_status?: string;
+  }[];
   logged_hours?: number;
   checklist_items?: ProjectChecklistItem[];
 };
@@ -102,9 +108,12 @@ export const getMyProjects = createServerFn({ method: "GET" })
           .from("projects")
           .select("*")
           .order("created_at", { ascending: false }),
-        supabase.from("profiles").select("id, full_name, email"),
+        supabase.from("profiles").select("id, full_name, email, staff_section"),
         supabase.from("project_assignments").select("project_id, user_id"),
-        supabase.from("project_sessions").select("project_id, duration_seconds"),
+        supabase
+          .from("project_sessions")
+          .select("project_id, user_id, duration_seconds, status, end_time, daily_ended, updated_at")
+          .order("updated_at", { ascending: false }),
         supabase
           .from("project_checklist_items")
           .select("id, project_id, title, position, is_completed, created_at, updated_at")
@@ -134,20 +143,45 @@ export const getMyProjects = createServerFn({ method: "GET" })
       ? (allProjects ?? [])
       : (allProjects ?? []).filter((p: any) => assignedProjectIds.has(p.id));
 
-    // Calculate logged hours per project
+    // Calculate logged hours per project and latest work status per (project, user)
     const projectHoursMap = new Map<string, number>();
+    const memberStatusMap = new Map<string, string>();
     for (const s of sessions ?? []) {
       const current = projectHoursMap.get(s.project_id) ?? 0;
       projectHoursMap.set(s.project_id, current + (s.duration_seconds || 0));
+
+      const key = `${s.project_id}:${s.user_id}`;
+      const isRunning = !s.end_time && s.status === "In Progress" && !s.daily_ended;
+      if (isRunning) {
+        memberStatusMap.set(key, "Working");
+      } else if (!memberStatusMap.has(key)) {
+        memberStatusMap.set(key, s.status || "Paused");
+      }
     }
 
     // Group assigned employees per project
-    const projectAssignedEmployeesMap = new Map<string, { id: string; full_name: string; email: string }[]>();
+    const projectAssignedEmployeesMap = new Map<
+      string,
+      {
+        id: string;
+        full_name: string;
+        email: string;
+        staff_section?: string | null;
+        work_status?: string;
+      }[]
+    >();
     for (const a of assignments ?? []) {
       const prof = profileMap.get(a.user_id);
       if (prof) {
         const list = projectAssignedEmployeesMap.get(a.project_id) ?? [];
-        list.push({ id: prof.id, full_name: prof.full_name, email: prof.email });
+        const workStatus = memberStatusMap.get(`${a.project_id}:${prof.id}`) ?? "Not Started";
+        list.push({
+          id: prof.id,
+          full_name: prof.full_name,
+          email: prof.email,
+          staff_section: prof.staff_section || "IT Team",
+          work_status: workStatus,
+        });
         projectAssignedEmployeesMap.set(a.project_id, list);
       }
     }

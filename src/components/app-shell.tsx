@@ -287,7 +287,6 @@ export function AppShell({
   }, [session?.userId, signOut]);
 
   const role = session?.role;
-  const canAccessProjects = role === "admin" || role === "sub_admin" || Boolean(session?.canManageProjects);
 
   const nav =
     role === "sub_admin"
@@ -304,7 +303,7 @@ export function AppShell({
           ]
         : [
             { to: "/dashboard", label: "Dashboard", icon: Clock },
-            ...(canAccessProjects ? [{ to: "/project", label: "Project Management", icon: FolderKanban }] : []),
+            { to: "/project", label: "Project Management", icon: FolderKanban },
             { to: "/leave", label: "Leave", icon: CalendarDays },
             { to: "/settings", label: "Setting", icon: Settings },
           ];
@@ -323,7 +322,7 @@ export function AppShell({
           ]
         : [
             { to: "/dashboard", label: "My Shift", icon: Clock },
-            ...(canAccessProjects ? [{ to: "/project", label: "Project Management", icon: FolderKanban }] : []),
+            { to: "/project", label: "Project Management", icon: FolderKanban },
             { to: "/leave", label: "Leave", icon: CalendarDays },
           ];
 
